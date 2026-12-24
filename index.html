@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V16</title>
+<title>會議室租借一覽表 V17</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -157,7 +157,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V16</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V17</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -283,7 +283,8 @@ const COMBO_2 = { // 打通後的人數（劇院型、教室型）
   '702ab':[90,32],'702bc':[120,48],'702abc':[180,60],'703ab':[90,32],'703bc':[120,48],'703abc':[180,60]
 };
 const COMBO = N2 ? COMBO_2 : COMBO_1;
-const SLOTS = [['am','上午','08-12'],['pm','下午','13-17'],['ev','夜間','18-22']];
+const SLOTS = [['am','上午','08-12'],['pm','下午','13-17']]; /* 不用夜間 */
+const NS = SLOTS.length;
 const SK = SLOTS.map(s => s[0]);
 const FLOORS = N2 ? ['7F','6F','4F','1F'] : ['5F','4F','1F'];
 const inGrp = g => UNITS.filter(u => u.grp === g);
@@ -299,7 +300,7 @@ const dayDiff = (a,b) => Math.round((Date.parse(b+'T00:00:00Z') - Date.parse(a+'
 const wd = s => new Date(s + 'T00:00:00').getDay();
 const md = s => +s.slice(5,7) + '/' + +s.slice(8);
 const zh = s => md(s) + '(' + '日一二三四五六'[wd(s)] + ')';
-const slotZh = a => a.length === 3 ? '全天' : SLOTS.filter(s => a.includes(s[0])).map(s => s[1]).join('、');
+const slotZh = a => SLOTS.every(s => a.includes(s[0])) ? '全天' : SLOTS.filter(s => a.includes(s[0])).map(s => s[1]).join('、');
 const rangeZh = b => b.start === b.end ? zh(b.start) : zh(b.start) + '–' + zh(b.end);
 const stZh = b => b.status === 'hold' ? '（保留中）' : b.status === 'sold' ? (b.org === '售完' ? '' : '（售完）') : '（已確定）';
 const isLate = b => b.status === 'hold' && b.until && b.until < todayIso();
@@ -318,7 +319,7 @@ const unitsZh = u => groupUnits(u).map(x => x.name).join('、');
 /* ── 狀態 ── */
 let EX = null; const exEnd = () => addDays(EX.start, EX.days-1); // 展覽：{ name, start, days }
 let B = {}, loaded = false, online = false;
-let view = 'week', from = todayIso(), pslot = new Date().getHours() < 12 ? 'am' : new Date().getHours() < 17 ? 'pm' : 'ev';
+let view = 'week', from = todayIso(), pslot = new Date().getHours() < 12 ? 'am' : 'pm';
 const phone = matchMedia('(max-width:760px)');
 const SPLIT = { '134/135':['134','135'], '152/153':['152','153'] }; // 舊版登記成一間的，自動算成兩間都有租
 const norm = b => ({ ...b, units: Object.values(b.units || {}).flatMap(u => SPLIT[u] || u), slots: Object.values(b.slots || {}) });
@@ -381,25 +382,25 @@ const newSec = r => !r || UNITS[r-1].kind !== UNITS[r].kind, newFl = r => newSec
 function renderWeek(){
   const days = Array.from({length:span()}, (_,i) => addDays(from,i)), ix = buildIndex(days[0], days.at(-1));
   const cols = days.flatMap(d => SK.map(s => [d,s])), key = (c,u) => cols[c][0]+'|'+cols[c][1]+'|'+u.id;
-  let h = `<div class="card wkc"><table class="g wk" style="min-width:${152+days.length*3*46}px"><thead><tr class="dt"><th class="rm" rowspan="2">房號<small>大小</small></th>` +
-    days.map(d => `<th colspan="3" class="dayend ${d===todayIso()?'today':''} ${inEx(d)?'ex':''}">${zh(d)}${d===todayIso()?' 今天':''}${inEx(d)?`<small>展覽第 ${dayDiff(EX.start,d)+1} 天</small>`:''}</th>`).join('') + '</tr><tr class="sl">' +
-    cols.map((_,i) => `<th class="${i%3===2?'dayend':''}">${SLOTS[i%3][1]}</th>`).join('') + '</tr></thead><tbody>';
+  let h = `<div class="card wkc"><table class="g wk" style="min-width:${152+days.length*NS*60}px"><thead><tr class="dt"><th class="rm" rowspan="2">房號<small>大小</small></th>` +
+    days.map(d => `<th colspan="${NS}" class="dayend ${d===todayIso()?'today':''} ${inEx(d)?'ex':''}">${zh(d)}${d===todayIso()?' 今天':''}${inEx(d)?`<small>展覽第 ${dayDiff(EX.start,d)+1} 天</small>`:''}</th>`).join('') + '</tr><tr class="sl">' +
+    cols.map((_,i) => `<th class="${i%NS===NS-1?'dayend':''}">${SLOTS[i%NS][1]}</th>`).join('') + '</tr></thead><tbody>';
   const done = new Set();
   UNITS.forEach((u,r) => {
-    if (newSec(r)) h += `<tr class="sec k-${u.kind}"><th class="rm">${kindZh(u.kind)}</th>${cols.map(([d,s],i) => { const n = freeCount(ix,d,s,u.kind); return `<td class="${i%3===2?'dayend':''} ${n?'':'zero'}">${n?'空 '+n:'售完'}</td>`; }).join('')}</tr>`;
+    if (newSec(r)) h += `<tr class="sec k-${u.kind}"><th class="rm">${kindZh(u.kind)}</th>${cols.map(([d,s],i) => { const n = freeCount(ix,d,s,u.kind); return `<td class="${i%NS===NS-1?'dayend':''} ${n?'':'zero'}">${n?'空 '+n:'售完'}</td>`; }).join('')}</tr>`;
     if (newFl(r)) h += `<tr class="fl"><td colspan="${cols.length+1}"><span>${u.floor}</span></td></tr>`;
     h += '<tr>' + rmTh(u);
     for (let c = 0; c < cols.length; c++) {
       if (done.has(r+','+c)) continue;
       const id = ix.get(key(c,u)), [d,s] = cols[c];
-      if (!id) { h += `<td class="c ${mu(u)} ${c%3===2?'dayend':''}" tabindex="0" data-u="${u.id}" data-d="${d}" data-s="${s}">空</td>`; continue; }
+      if (!id) { h += `<td class="c ${mu(u)} ${c%NS===NS-1?'dayend':''}" tabindex="0" data-u="${u.id}" data-d="${d}" data-s="${s}">空</td>`; continue; }
       let w = 1, k = 1;
       while (c+w < cols.length && ix.get(key(c+w,u)) === id) w++;
       const same = v => { for (let i=0;i<w;i++) if (ix.get(key(c+i,v)) !== id) return false; return true; };
       while (UNITS[r+k] && UNITS[r+k].grp === u.grp && same(UNITS[r+k])) k++;
       for (let i=0;i<k;i++) for (let j=0;j<w;j++) done.add((r+i)+','+(c+j));
       const b = B[id], sub = [k>1 ? groupUnits(UNITS.slice(r,r+k).map(x=>x.id))[0].name : '', b.status==='hold' ? (isLate(b) ? '保留已過期' : b.until ? '保留到 '+md(b.until) : '保留中') : b.status==='sold' && b.org!=='售完' ? '售完' : '', w>1 ? b.note : ''].filter(Boolean).join(' · ');
-      h += `<td class="b ${(c+w)%3===0?'dayend':''}" colspan="${w}" rowspan="${k}" data-u="${u.id}" data-d="${d}" data-s="${s}"><div class="bk ${b.status} ${isLate(b)?'late':''}" tabindex="0" draggable="true" data-id="${esc(id)}" title="${esc(titleOf(b))}">${esc(b.org)}${sub?`<small>${esc(sub)}</small>`:''}</div></td>`;
+      h += `<td class="b ${(c+w)%NS===0?'dayend':''}" colspan="${w}" rowspan="${k}" data-u="${u.id}" data-d="${d}" data-s="${s}"><div class="bk ${b.status} ${isLate(b)?'late':''}" tabindex="0" draggable="true" data-id="${esc(id)}" title="${esc(titleOf(b))}">${esc(b.org)}${sub?`<small>${esc(sub)}</small>`:''}</div></td>`;
     }
     h += '</tr>';
   });
@@ -712,7 +713,7 @@ function takenBy(u){ // 這個日期＋時段下，這間被誰佔了
   const c = findClash(B, { ...F, units:[u] }, editId); return c && c.b.org;
 }
 function drawForm(){
-  $('b-slots').innerHTML = `<button class="chip all ${F.slots.length===3?'on':''}" data-slot="all">全天</button>` + SLOTS.map(s => `<button class="chip ${F.slots.includes(s[0])?'on':''}" data-slot="${s[0]}">${s[1]} ${s[2]}</button>`).join('');
+  $('b-slots').innerHTML = `<button class="chip all ${SK.every(k => F.slots.includes(k))?'on':''}" data-slot="all">全天</button>` + SLOTS.map(s => `<button class="chip ${F.slots.includes(s[0])?'on':''}" data-slot="${s[0]}">${s[1]} ${s[2]}</button>`).join('');
   const tk = Object.fromEntries(UNITS.map(u => [u.id, takenBy(u.id)]));
   const chip = u => `<button class="chip ${mu(u)} ${F.units.includes(u.id)?'on':tk[u.id]?'no':''}" data-unit="${u.id}" title="${tk[u.id]?esc('已有：'+tk[u.id]):sizeZh(u)}">${u.id}</button>`;
   $('b-rooms').innerHTML = KINDS.map(([k,kn]) => `<div style="margin:9px 0 5px"><span class="kind ${k}">${kn}</span></div>` + FLOORS.slice().reverse().filter(f => UNITS.some(u => u.floor===f && u.kind===k)).map(f => '<div class="chips" style="margin-bottom:7px"><span class="fn">'+f+'</span>' + [...new Set(UNITS.filter(u=>u.floor===f&&u.kind===k).map(u=>u.grp))].map(g => {
@@ -724,7 +725,7 @@ function drawForm(){
   $('b-uw').style.display = F.status === 'hold' ? '' : 'none'; $('b-ex').style.display = EX ? '' : 'none'; $('b-org').placeholder = F.status === 'sold' ? '不知道是誰租的可以不填' : '例如：台灣電腦公會';
 }
 $('b-slots').onclick = e => { const s = e.target.dataset.slot; if (!s) return;
-  F.slots = s === 'all' ? (F.slots.length===3 ? [] : [...SK]) : SK.filter(k => k===s ? !F.slots.includes(k) : F.slots.includes(k)); drawForm(); };
+  F.slots = s === 'all' ? (SK.every(k => F.slots.includes(k)) ? [] : [...SK]) : SK.filter(k => k===s ? !F.slots.includes(k) : F.slots.includes(k)); drawForm(); };
 $('b-rooms').onclick = e => {
   const { unit, all } = e.target.dataset; if (!unit && !all) return;
   const ids = unit ? [unit] : inGrp(all).map(u => u.id), on = ids.every(i => F.units.includes(i));
