@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V10</title>
+<title>會議室租借一覽表 V13</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -28,6 +28,7 @@
   .seg{ display:inline-flex; border:1.5px solid var(--navy); border-radius:7px; overflow:hidden; }
   .seg button{ border:0; background:#fff; color:var(--navy); font-weight:700; font-size:14px; padding:9px 15px; cursor:pointer; white-space:nowrap; }
   .seg button.on{ background:var(--navy); color:#fff; }
+  .ndays{ display:inline-flex; align-items:center; gap:6px; font-size:14px; font-weight:700; color:var(--navy); padding:0 10px; border:1.5px solid var(--line); border-radius:7px; background:#fff; } .ndays input{ width:56px; font:inherit; padding:7px 4px; border:none; border-bottom:1.5px solid var(--line); text-align:center; background:transparent; color:var(--navy); } .ndays input::placeholder{ color:#9a9384; font-weight:600; }
   .date{ font-size:14px; font-weight:700; padding:8px 10px; border:1.5px solid var(--line); border-radius:7px; background:#fff; color:var(--navy); }
   .legend{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--navy2); align-items:center; margin-bottom:10px; }
   .legend i{ display:inline-block; width:22px; height:14px; border-radius:3px; margin-right:5px; vertical-align:-2px; border:1px solid rgba(0,0,0,.12); }
@@ -116,6 +117,7 @@
   .catroom .rmx:not(.k-room),.catmulti .rmx:not(.k-multi),.catvip .rmx:not(.k-vip){ opacity:.22; } .catroom .rmx.k-room,.catmulti .rmx.k-multi,.catvip .rmx.k-vip{ animation:glow2 1.25s ease-in-out infinite; }
   @media (prefers-reduced-motion:reduce){ .pin.cat,.rmx{ animation:none !important; } .pin.cat{ box-shadow:0 0 0 3px #ffd64d; } }
   .d3side{ position:absolute; right:12px; top:50%; transform:translateY(-50%); z-index:12; display:flex; flex-direction:column; gap:7px; }
+  .d3side button.off{ opacity:.45; text-decoration:line-through; }
   .d3side button{ width:46px; height:46px; border-radius:9px; border:1.5px solid #d8b25f; background:rgba(255,255,255,.95); color:var(--navy); font-size:19px; font-weight:800; cursor:pointer; line-height:1; padding:0; }
   .mk.en{ font-size:13.5px; font-weight:800; padding:3px 9px; border-radius:12px; border:1.5px solid #fff; z-index:1; }
   .mk{ position:absolute; left:0; top:0; font-size:11.5px; font-weight:700; color:#fff; background:rgba(12,22,36,.72); border-radius:4px; padding:2px 6px; white-space:nowrap; pointer-events:none; }
@@ -154,7 +156,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V10</span>
+    <h1>會議室租借一覽表</h1><span class="ver">V13</span>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -170,6 +172,7 @@
     <button class="btn" id="prev" aria-label="往前">‹</button>
     <input type="date" min="2020-01-01" max="2099-12-31" class="date" id="from" aria-label="從哪一天開始看">
     <button class="btn" id="next" aria-label="往後">›</button>
+    <label class="ndays" title="一次要看幾天（含進退場）；空白＝螢幕放得下幾天就看幾天">看 <input type="number" id="ndays" min="1" max="45" inputmode="numeric" placeholder="自動" aria-label="一次看幾天"> 天</label>
     <button class="btn" id="today">今天</button>
     <button class="btn" id="ex-go" style="display:none;background:#5b3f78;border-color:#5b3f78;color:#fff"></button>
     <button class="btn" id="ex-set">設定展覽日期</button>
@@ -334,10 +337,11 @@ const look = (u,b,d) => !b ? 'free' : b.status === 'sold' || (SO.has(u.id) && in
 
 /* ── 畫面 ── */
 const fit = () => phone.matches ? 1 : Math.max(2, Math.min(7, Math.floor((document.documentElement.clientWidth - 194) / 147))); // 螢幕放得下幾天
-const span = () => view === 'plan' ? 1 : fit();
+let ndays = (() => { try { return Math.min(45, Math.max(0, parseInt(localStorage.getItem('mrDays')) || 0)); } catch(_) { return 0; } })(); // 0＝自動（螢幕放得下幾天）
+const span = () => view === 'plan' ? 1 : (ndays || fit());
 function render(){
   $('view').className = '';
-  $('v-week').textContent = fit() === 7 ? '一週' : fit() === 1 ? '一天' : fit()+' 天';
+  { const n = ndays || fit(); $('v-week').textContent = n === 7 ? '一週' : n === 1 ? '一天' : n+' 天'; } if (document.activeElement !== $('ndays')) $('ndays').value = ndays || '';
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('from').value = from;
   $('slotseg').style.display = view === 'plan' ? '' : 'none';
@@ -356,7 +360,7 @@ const newSec = r => !r || UNITS[r-1].kind !== UNITS[r].kind, newFl = r => newSec
 function renderWeek(){
   const days = Array.from({length:span()}, (_,i) => addDays(from,i)), ix = buildIndex(days[0], days.at(-1));
   const cols = days.flatMap(d => SK.map(s => [d,s])), key = (c,u) => cols[c][0]+'|'+cols[c][1]+'|'+u.id;
-  let h = `<div class="card wkc"><table class="g wk"><thead><tr class="dt"><th class="rm" rowspan="2">房號<small>大小</small></th>` +
+  let h = `<div class="card wkc"><table class="g wk" style="min-width:${152+days.length*3*46}px"><thead><tr class="dt"><th class="rm" rowspan="2">房號<small>大小</small></th>` +
     days.map(d => `<th colspan="3" class="dayend ${d===todayIso()?'today':''} ${inEx(d)?'ex':''}">${zh(d)}${d===todayIso()?' 今天':''}${inEx(d)?`<small>展覽第 ${dayDiff(EX.start,d)+1} 天</small>`:''}</th>`).join('') + '</tr><tr class="sl">' +
     cols.map((_,i) => `<th class="${i%3===2?'dayend':''}">${SLOTS[i%3][1]}</th>`).join('') + '</tr></thead><tbody>';
   const done = new Set();
@@ -452,11 +456,11 @@ const D3 = (() => {
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches, un = id => UNITS.find(u => u.id === id);
   const host = document.createElement('div'); host.id = 'd3';
   host.innerHTML = `<div class="d3top"><div id="d3pick"><input id="d3find" type="text" autocomplete="off" placeholder="搜尋房號、貴賓室" aria-label="搜尋房號"><div id="d3list"></div></div><div class="seg" id="d3cat">${KINDS.map(([k,n]) => `<button data-c="${k}" class="${k}">${n}</button>`).join('')}</div>
-    <div class="seg" id="d3seg"><button data-f="">全部</button><button data-f="5F">5F</button><button data-f="4F">4F</button><button data-f="1F">1F</button></div><span>拖曳可以轉，▲▼ 上下看各樓層，＋－ 放大縮小（放大後拖曳會改成移動）</span></div>
-    <div id="d3box"><div id="d3msg">3D 圖載入中…</div><div class="d3side"><button data-m="up" aria-label="往上看" title="往上看">▲</button><button data-m="dn" aria-label="往下看" title="往下看">▼</button><button data-m="in" aria-label="放大" title="放大">＋</button><button data-m="out" aria-label="縮小" title="縮小">－</button></div></div><div id="d3info"></div>`;
+    <div class="seg" id="d3seg"><button data-f="">全部</button><button data-f="5F">5F</button><button data-f="4F">4F</button><button data-f="1F">1F</button></div><span>拖曳可以轉，▲▼ 上下看各樓層，＋－ 放大縮小（放大後拖曳會改成移動），「人」開關人潮</span></div>
+    <div id="d3box"><div id="d3msg">3D 圖載入中…</div><div class="d3side"><button data-m="up" aria-label="往上看" title="往上看">▲</button><button data-m="dn" aria-label="往下看" title="往下看">▼</button><button data-m="in" aria-label="放大" title="放大">＋</button><button data-m="out" aria-label="縮小" title="縮小">－</button><button data-m="ppl" aria-label="人潮" title="人潮：開／關">人</button></div></div><div id="d3info"></div>`;
   const q = s => host.querySelector(s), box = q('#d3box');
   let T, R, scene, cam, G = {}, rooms = {}, pins = {}, marks = [], decals = [], beam, ring, ray, gold;
-  let sel = '', cat = '', only = '', zm = 1, py = 0, px = 0, IX = new Map(), started = false, ready = false, raf = 0, last = 0, t0 = 0;
+  let crowd = [], crowdOn = true; let sel = '', cat = '', only = '', zm = 1, py = 0, px = 0, IX = new Map(), started = false, ready = false, raf = 0, last = 0, t0 = 0;
   const cur = { sx:1, az:-.14, el:.74, d:60, x:0, y:7, z:0 }, goal = { ...cur };
 
   function info(){
@@ -520,7 +524,35 @@ const D3 = (() => {
     const c = document.createElement('canvas'); c.width = 4; c.height = 128; const k = c.getContext('2d'), gr = k.createLinearGradient(0,0,0,128); gr.addColorStop(0,'rgba(255,210,77,0)'); gr.addColorStop(1,'rgba(255,210,77,.85)'); k.fillStyle = gr; k.fillRect(0,0,4,128);
     beam = new T.Mesh(new T.CylinderGeometry(.34,.46,3.4,32,1,true), new T.MeshBasicMaterial({ map:new T.CanvasTexture(c), transparent:true, side:T.DoubleSide, depthWrite:false, blending:T.AdditiveBlending }));
     ring = new T.Mesh(new T.RingGeometry(.86,1,48), new T.MeshBasicMaterial({ color:0xffd24d, transparent:true, side:T.DoubleSide, depthWrite:false })); ring.rotation.x = -Math.PI/2; scene.add(beam, ring);
+    /* 人潮：每層樓一群小人在空地上走來走去，會繞開房間 */
+    const tones = [0x2f4f6f,0x3b3b3b,0x6b2737,0x1f5f5b,0x8a6a3a,0x4a3f6b,0x22577a,0x7a7f86,0x9c4a2f,0xe8e2d6];
+    const bodyG = new T.CylinderGeometry(.055,.075,.3,8); bodyG.translate(0,.15,0); const headG = new T.SphereGeometry(.058,10,8); headG.translate(0,.36,0);
+    const N = { '1F':150, '4F':120, '5F':90 }, dummy = new T.Object3D(), col = new T.Color();
+    for (const f of FLOORS) {
+      const poly = OUT[f].map(p => p[0]==='Q' ? pt(f,p[3],p[4]) : p[0]==='M' ? pt(f,p[1],p[2]) : pt(f,p[0],p[1])).map(([x,y]) => [x,-y]);
+      const obs = UNITS.filter(u => u.floor === f).map(u => POS[u.id]).concat(OTHER[f]).concat(f === '5F' ? [[668,800,368,500],[0,1500,507,620]] : f === '4F' ? [[0,1500,535,620]] : []) /* 5F 挑空、4F／5F 會議室前面靠經貿二路那條是死路，不給走 */.map(p => { const [l,r,t,b] = tf(f,p); return [X(l)-.12, X(r)+.12, Z(t)-.12, Z(b)+.12]; });
+      const xs = poly.map(p=>p[0]), zs = poly.map(p=>p[1]), bx = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      const inPoly = (x,z) => { let c = false; for (let i=0,j=poly.length-1;i<poly.length;j=i++){ const [xi,zi]=poly[i],[xj,zj]=poly[j]; if ((zi>z)!==(zj>z) && x < (xj-xi)*(z-zi)/(zj-zi)+xi) c = !c; } return c; };
+      const okAt = (x,z) => inPoly(x,z) && inPoly(x+.15,z) && inPoly(x-.15,z) && inPoly(x,z+.15) && inPoly(x,z-.15) && !obs.some(o => x>o[0] && x<o[1] && z>o[2] && z<o[3]);
+      const spot = () => { for (let n=0;n<200;n++){ const x = bx[0]+Math.random()*(bx[1]-bx[0]), z = bx[2]+Math.random()*(bx[3]-bx[2]); if (okAt(x,z)) return [x,z]; } return null; };
+      const bodies = new T.InstancedMesh(bodyG, new T.MeshStandardMaterial({ roughness:.7 }), N[f]), heads = new T.InstancedMesh(headG, new T.MeshStandardMaterial({ color:0xf1c9a5, roughness:.6 }), N[f]);
+      const L = [];
+      for (let i=0;i<N[f];i++){ const a = spot(); if (!a) break; const g2 = spot() || a; bodies.setColorAt(i, col.set(tones[(Math.random()*tones.length)|0]));
+        L.push({ x:a[0], z:a[1], tx:g2[0], tz:g2[1], v:.35+Math.random()*.45, ph:Math.random()*6.28, wait:Math.random()*2 }); }
+      bodies.count = heads.count = L.length; if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true; G[f].add(bodies, heads);
+      crowd.push({ f, L, bodies, heads, okAt, spot, dummy });
+    }
     new ResizeObserver(size).observe(box); info();
+  }
+  function walk(dt, now){ /* 每一格畫面讓小人往目的地走一點；撞到房間就換一個目的地 */
+    for (const c of crowd) { const { L, bodies, heads, okAt, spot, dummy } = c; if (!G[c.f].visible) continue;
+      L.forEach((p,i) => {
+        if (!still && crowdOn) { if (p.wait > 0) p.wait -= dt; else { const dx = p.tx-p.x, dz = p.tz-p.z, d = Math.hypot(dx,dz);
+          if (d < .1) { const n = spot(); if (n) { p.tx = n[0]; p.tz = n[1]; } p.wait = Math.random() < .35 ? 1+Math.random()*3 : 0; }
+          else { const st = Math.min(d, p.v*dt), nx = p.x+dx/d*st, nz = p.z+dz/d*st; if (okAt(nx,nz)) { p.x = nx; p.z = nz; p.ph += dt*9; } else { const n = spot(); if (n) { p.tx = n[0]; p.tz = n[1]; } } } } }
+        const bob = p.wait > 0 || still ? 0 : Math.abs(Math.sin(p.ph))*.025;
+        dummy.position.set(p.x, bob, p.z); dummy.rotation.set(0, Math.atan2(p.tx-p.x, p.tz-p.z), 0); dummy.scale.set(1/cur.sx, crowdOn ? 1 : .0001, 1); dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix); heads.setMatrixAt(i, dummy.matrix); });
+      bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true; }
   }
   function aim(){ // 算鏡頭距離，讓要看的範圍剛好塞滿
     if (!T) return; const asp = box.clientWidth / box.clientHeight || 1, small = box.clientWidth < 700, t = Math.tan(Math.PI/12);
@@ -546,6 +578,7 @@ const D3 = (() => {
     UNITS.forEach((u,i) => { const o = rooms[u.id], g = Math.max(.02, Math.min(1, grow*2.2 - i*.035)), e = 1-(1-g)**3, y = o.userData.h/2*e + (sel===u.id ? .55 : cat===u.kind ? .15+.3*beat : 0); if (cat===u.kind) { const mt = o.material; mt.color.set(o.userData.c).lerp(gold, beat); mt.emissive.set(o.userData.c).lerp(gold, beat); mt.emissiveIntensity = .12+.4*beat; } o.scale.y = e; o.position.y += (y-o.position.y)*(grow<1?1:k); mv = Math.max(mv, Math.abs(y-o.position.y)); });
     beam.visible = ring.visible = !!sel;
     if (sel) { const o = rooms[sel], f = un(sel).floor, ph = still ? .3 : (now/1500)%1; beam.position.set(o.position.x*cur.sx, Y(f)+3.1, o.position.z); ring.position.set(o.position.x*cur.sx, Y(f)+.05, o.position.z); ring.scale.setScalar(.8+ph*1.3); ring.material.opacity = 1-ph; }
+    walk(dt, now);
     R.render(scene, cam);
     const W = box.clientWidth, small = W < 700, yy = cur.y, pitch = Math.abs(new T.Vector3(cur.x+cur.sx,yy,0).project(cam).x - new T.Vector3(cur.x,yy,0).project(cam).x)/2*W*.9, tiny = pitch < 54;
     host.classList.toggle('tiny', tiny); let n = 0, pf = '';
@@ -553,7 +586,7 @@ const D3 = (() => {
       const lv = u.kind !== 'room' ? LV[u.id]||0 : pitch < 30 ? i%3 : pitch < 62 ? i%2 : 0, st = sel === u.id ? (pitch<62 ? 58 : 34) : 7 + lv*(tiny ? (small?17:26) : 42);
       p.style.setProperty('--st', st+'px'); p.style.setProperty('--mw', Math.max(44, pitch*(pitch<62?1.6:.9))+'px'); put(p, new T.Vector3(o.position.x*cur.sx, Y(u.floor)+o.position.y+o.userData.h/2, o.position.z + (small && sel !== u.id && o.position.z > 0 ? .95 : 0)), st); });
     marks.forEach(m => { const show = !only || only === m.f; m.e.style.display = show ? '' : 'none'; if (show) put(m.e, m.p.clone().setX(m.p.x*cur.sx), 0, m.c === 'fl' ? 22 : 0); });
-    if (mv > .002 || grow < 1 || ((sel || cat) && !still)) go();
+    if (mv > .002 || grow < 1 || ((sel || cat || crowdOn) && !still)) go();
   }
   function go(){ if (!raf && ready) { if (performance.now()-last > 100) last = performance.now()-16; raf = requestAnimationFrame(frame); } }
   document.addEventListener('visibilitychange', go);
@@ -566,7 +599,7 @@ const D3 = (() => {
     ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1, 1-(e.clientY-b.top)/b.height*2), cam);
     const h = ray.intersectObjects(UNITS.filter(u => !only || u.floor === only).map(u => rooms[u.id]), false)[0]; if (h) pick(h.object.userData.id); });
   addEventListener('pointercancel', () => dn = null);
-  q('.d3side').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (m==='up') py += only ? 1 : GAP/2; if (m==='dn') py -= only ? 1 : GAP/2; if (m==='in') zm = Math.min(3, zm*1.3); if (m==='out') zm = Math.max(.8, zm/1.3); if (Math.abs(zm-1) < .03) zm = 1; aim(); go(); };
+  q('.d3side').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (m==='up') py += only ? 1 : GAP/2; if (m==='dn') py -= only ? 1 : GAP/2; if (m==='ppl') { crowdOn = !crowdOn; e.target.classList.toggle('off', !crowdOn); go(); return; } if (m==='in') zm = Math.min(3, zm*1.3); if (m==='out') zm = Math.max(.8, zm/1.3); if (Math.abs(zm-1) < .03) zm = 1; aim(); go(); };
   /* 搜尋房號：有按標籤就只列那一類，打字就全部一起找 */
   const inp = q('#d3find'), list = q('#d3list'); let typed = false;
   const found = () => { const t = typed ? inp.value.trim().toLowerCase() : ''; return UNITS.filter(u => t ? u.id.toLowerCase().includes(t) || (u.sn && (u.no.includes(t) || u.sn.includes(t))) || (u.id === '429' && '429-1'.includes(t)) : !cat || u.kind === cat); };
@@ -695,6 +728,7 @@ $('slotseg').onclick = e => { if (e.target.dataset.s) { pslot = e.target.dataset
 $('prev').onclick = () => { from = addDays(from, -span()); render(); };
 $('next').onclick = () => { from = addDays(from, span()); render(); };
 $('today').onclick = () => { from = todayIso(); render(); };
+$('ndays').onchange = () => { const v = parseInt($('ndays').value); ndays = v >= 1 ? Math.min(45, v) : 0; try { ndays ? localStorage.setItem('mrDays', ndays) : localStorage.removeItem('mrDays'); } catch(_){} render(); };
 $('from').onchange = () => { if (okDate($('from').value)) { from = $('from').value; render(); } };
 $('ex-go').onclick = () => { from = EX.start; render(); };
 const exPrev = () => { const a = $('x-s').value, n = +$('x-d').value; $('x-p').textContent = okDate(a) && n >= 1 ? `展期：${zh(a)} 到 ${zh(addDays(a,n-1))}` : ''; };
