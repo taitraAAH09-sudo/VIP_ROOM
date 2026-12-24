@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V13</title>
+<title>會議室租借一覽表 V14</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -156,7 +156,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V13</span>
+    <h1>會議室租借一覽表</h1><span class="ver">V14</span>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -184,7 +184,7 @@
   </div>
   <div id="view"></div>
   <div class="legend" style="margin-top:12px">
-    <span>「空」是指這張表還沒有人登記。資料會自動更新；如果日期看起來不對，請按</span>
+    <span>「空」是指這張表還沒有人登記。租借紀錄只留半年：結束超過 6 個月的會自動刪除，刪了就找不回來。資料會自動更新；如果日期看起來不對，請按</span>
     <button class="btn" id="reload" style="padding:4px 10px;font-size:12.5px">↻ 更新</button>
   </div>
 </div>
@@ -749,11 +749,19 @@ let lastFit = fit(); addEventListener('resize', () => { if (fit() !== lastFit) {
 /* ── 即時同步 ── */
 let was = false;
 function drawSync(){ const s=$('sync'); s.className = 'sync' + (online||!was ? '' : ' bad'); s.textContent = online && loaded ? '● 即時同步' : was ? '● 連線中斷' : '● 連線中…'; $('warn').style.display = was && !online ? 'block' : 'none'; }
-onValue(ref(db, '.info/connected'), s => { online = !!s.val(); was = was || online; drawSync(); });
+onValue(ref(db, '.info/connected'), s => { online = !!s.val(); was = was || online; drawSync(); if (online && loaded) prune(ALL); });
 onValue(BOOKS, s => {
   B = Object.fromEntries(Object.entries(s.val() || {}).filter(([,b]) => b && b.start && b.end).map(([k,b]) => [k, norm(b)]));
-  loaded = true; drawSync(); render();
+  loaded = true; drawSync(); render(); ALL = s.val(); prune(ALL);
 }, err => { $('sync').className='sync bad'; $('sync').textContent='● 讀不到資料'; $('view').innerHTML = '<div class="card msg">讀不到資料，請檢查網路或資料庫權限。</div>'; console.error(err); });
+/* 只留半年：結束超過 183 天的租借紀錄自動刪掉（打開工具時順手做，一次就好），資料才不會越積越多、越來越慢 */
+const KEEP = 183; let pruned = false, ALL = null;
+async function prune(all){
+  if (pruned || !online || !all) return; const cut = addDays(todayIso(), -KEEP), old = k => { const b = all[k]; return b && (b.end || b.start) && (b.end || b.start) < cut; };
+  if (!Object.keys(all).some(old)) { pruned = true; return; } pruned = true;
+  try { await runTransaction(BOOKS, cur => { if (!cur) return cur; for (const k of Object.keys(cur)) { const b = cur[k]; if (b && (b.end || b.start) && (b.end || b.start) < cut) delete cur[k]; } return cur; }, { applyLocally:false }); }
+  catch (e) { pruned = false; console.error(e); }
+}
 let firstEx = true;
 onValue(SETS, s => { const v = s.val(); EX = v && v.start && v.days ? v : null; // 打開時直接跳到展覽第一天；展覽過了就看今天
   if (firstEx && EX && exEnd() >= todayIso() && from === todayIso() && view === 'week') from = EX.start; firstEx = false; render(); }, console.error);
