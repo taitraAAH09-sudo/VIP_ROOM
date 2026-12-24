@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V17</title>
+<title>會議室租借一覽表 V19</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -73,6 +73,7 @@
   .g tr.sec.k-vip>*,.g tr.sec.k-vip th.rm{ background:#b04a30; } .kind.vip{ background:#b04a30 !important; }
   .chip.mu.vi:not(.on):not(.no){ background:var(--vfree); border-color:var(--vline); color:var(--vink); }
   .bk.sold{ background:var(--sold); color:#33332f; } .g th.rm.so{ background:#d4d4d1; color:#5b5b57; } .g th.rm small.so{ background:#6a6a66; color:#fff; font-weight:800; border-radius:4px; padding:0 7px; }
+  .g thead tr.dt th.exin{ background:#b7792b; color:#fff; } .g thead tr.dt th.exout{ background:#3f6f8a; color:#fff; } .g thead tr.dt th.exin small,.g thead tr.dt th.exout small{ display:block; font-size:11.5px; font-weight:600; opacity:.95; }
   .g thead tr.dt th.ex{ background:#5b3f78; color:#fff; } .g thead tr.dt th.ex small{ display:block; font-size:11.5px; font-weight:600; opacity:.95; } .g thead tr.dt th.ex.today{ box-shadow:inset 0 -4px 0 var(--gold); }
   .chip.mu:not(.on):not(.no){ background:var(--mfree); border-color:var(--mline); color:var(--mink); }
   .kind{ display:inline-block; font-size:12px; font-weight:800; color:#fff; border-radius:4px; padding:2px 8px; } .kind.room{ background:#23794a; } .kind.multi{ background:#2468a0; }
@@ -117,6 +118,7 @@
   .catroom .rmx:not(.k-room),.catmulti .rmx:not(.k-multi),.catvip .rmx:not(.k-vip){ opacity:.22; } .catroom .rmx.k-room,.catmulti .rmx.k-multi,.catvip .rmx.k-vip{ animation:glow2 1.25s ease-in-out infinite; }
   @media (prefers-reduced-motion:reduce){ .pin.cat,.rmx{ animation:none !important; } .pin.cat{ box-shadow:0 0 0 3px #ffd64d; } }
   .d3side{ position:absolute; right:12px; top:50%; transform:translateY(-50%); z-index:12; display:flex; flex-direction:column; gap:7px; }
+  #lock.on{ background:#1f2f44; color:#fff; border-color:#1f2f44; }
   .hallseg{ margin-left:14px; display:inline-flex; vertical-align:middle; } .hallseg button{ font-size:15px; padding:7px 14px; }
   .d3side button.off{ opacity:.45; text-decoration:line-through; }
   .d3side button{ width:46px; height:46px; border-radius:9px; border:1.5px solid #d8b25f; background:rgba(255,255,255,.95); color:var(--navy); font-size:19px; font-weight:800; cursor:pointer; line-height:1; padding:0; }
@@ -157,7 +159,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V17</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V19</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -173,6 +175,7 @@
     <button class="btn" id="prev" aria-label="往前">‹</button>
     <input type="date" min="2020-01-01" max="2099-12-31" class="date" id="from" aria-label="從哪一天開始看">
     <button class="btn" id="next" aria-label="往後">›</button>
+    <button class="btn" id="lock" title="鎖定開始日：以後打開都從這天開始看">🔓 鎖定這天</button>
     <label class="ndays" title="一次要看幾天（含進退場）；空白＝螢幕放得下幾天就看幾天">看 <input type="number" id="ndays" min="1" max="45" inputmode="numeric" placeholder="自動" aria-label="一次看幾天"> 天</label>
     <button class="btn" id="today">今天</button>
     <button class="btn" id="ex-go" style="display:none;background:#5b3f78;border-color:#5b3f78;color:#fff"></button>
@@ -214,6 +217,7 @@
   <h2>展覽日期</h2>
   <div class="lb">展覽名稱（選填）</div><input class="in" id="x-name" placeholder="例如：TAIPEI CYCLE">
   <div class="r2" style="align-items:flex-start"><div><div class="lb">展覽第一天</div><input type="date" min="2020-01-01" max="2099-12-31" class="in" id="x-s"></div><div><div class="lb">展覽幾天</div><input type="number" class="in" id="x-d" min="1" max="30"></div></div>
+  <div class="r2" style="align-items:flex-start"><div><div class="lb">進場第一天（選填）</div><input type="date" min="2020-01-01" max="2099-12-31" class="in" id="x-in"></div><div><div class="lb">出場最後一天（選填）</div><input type="date" min="2020-01-01" max="2099-12-31" class="in" id="x-out"></div></div>
   <div class="sum" id="x-p"></div><div class="err" id="x-err"></div>
   <div class="act"><button class="btn del sp" id="x-del">清除</button><button class="btn" id="x-x">取消</button><button class="btn pri" id="x-ok">儲存</button></div>
 </div></div>
@@ -319,7 +323,9 @@ const unitsZh = u => groupUnits(u).map(x => x.name).join('、');
 /* ── 狀態 ── */
 let EX = null; const exEnd = () => addDays(EX.start, EX.days-1); // 展覽：{ name, start, days }
 let B = {}, loaded = false, online = false;
-let view = 'week', from = todayIso(), pslot = new Date().getHours() < 12 ? 'am' : 'pm';
+/* 鎖定開始日：鎖了之後，每次打開都從那天開始看（記在這台電腦，南一、南二各自一個） */
+let lockD = (() => { try { const v = localStorage.getItem('mrLock'+H) || ''; return okDate(v) ? v : ''; } catch(_) { return ''; } })();
+let view = 'week', from = lockD || todayIso(), pslot = new Date().getHours() < 12 ? 'am' : 'pm';
 const phone = matchMedia('(max-width:760px)');
 const SPLIT = { '134/135':['134','135'], '152/153':['152','153'] }; // 舊版登記成一間的，自動算成兩間都有租
 const norm = b => ({ ...b, units: Object.values(b.units || {}).flatMap(u => SPLIT[u] || u), slots: Object.values(b.slots || {}) });
@@ -355,22 +361,26 @@ function calcSold(){
   UNITS.forEach(u => { if (days.every(d => SK.every(s => { const b = B[ix.get(d+'|'+s+'|'+u.id)]; return b && b.status !== 'hold'; }))) SO.add(u.id); });
 }
 const inEx = d => EX && d >= EX.start && d <= exEnd();
+/* 進場、出場：有填就把整段（進場第一天～出場最後一天）當成要看的天數 */
+const exFirst = () => EX.inS && EX.inS < EX.start ? EX.inS : EX.start, exLast = () => EX.outE && EX.outE > exEnd() ? EX.outE : exEnd();
+const inIn = d => EX && EX.inS && d >= EX.inS && d < EX.start, inOut = d => EX && EX.outE && d > exEnd() && d <= EX.outE;
+const exSpan = () => EX && exLast() >= todayIso() ? Math.min(45, dayDiff(exFirst(), exLast()) + 1) : 0;
 const look = (u,b,d) => !b ? 'free' : b.status === 'sold' || (SO.has(u.id) && inEx(d)) ? 'sold' : b.status; // 圖上用的顏色
 
 /* ── 畫面 ── */
 const fit = () => phone.matches ? 1 : Math.max(2, Math.min(7, Math.floor((document.documentElement.clientWidth - 194) / 147))); // 螢幕放得下幾天
 let ndays = (() => { try { return Math.min(45, Math.max(0, parseInt(localStorage.getItem('mrDays')) || 0)); } catch(_) { return 0; } })(); // 0＝自動（螢幕放得下幾天）
-const span = () => view === 'plan' ? 1 : (ndays || fit());
+const span = () => view === 'plan' ? 1 : (ndays || exSpan() || fit()); // 沒自己設天數：有展覽就看整段（含進出場），沒有就看螢幕放得下的
 function render(){
   $('view').className = '';
-  { const n = ndays || fit(); $('v-week').textContent = n === 7 ? '一週' : n === 1 ? '一天' : n+' 天'; } if (document.activeElement !== $('ndays')) $('ndays').value = ndays || '';
+  { const n = ndays || exSpan() || fit(); $('v-week').textContent = n === 7 ? '一週' : n === 1 ? '一天' : n+' 天'; } if (document.activeElement !== $('ndays')) $('ndays').value = ndays || '';
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
-  $('from').value = from;
+  $('from').value = from; $('lock').textContent = lockD ? '🔒 從 '+md(lockD)+' 起' : '🔓 鎖定這天'; $('lock').classList.toggle('on', !!lockD); $('lock').title = lockD ? '已鎖定：每次打開都從 '+zh(lockD)+' 開始。再按一次解除' : '鎖定開始日：以後打開都從這天開始看';
   $('slotseg').style.display = view === 'plan' ? '' : 'none';
   $('slotseg').innerHTML = SLOTS.map(s => `<button data-s="${s[0]}" class="${s[0]===pslot?'on':''}">${s[1]}</button>`).join('');
   $('tip').textContent = { week:'點「空」就能登記，點有單位的格子可以修改，點左邊的房號看它在哪裡', plan: N2 ? '南二館：上面是北邊（經貿二路62巷），右邊是東邊主入口（經貿二路）' : '位置依官網編號平面圖排列，左右是面向展場來看' }[view];
   $('logout').style.display = authed() ? '' : 'none';
-  $('ex-go').style.display = EX ? '' : 'none'; if (EX) $('ex-go').textContent = `${EX.name || '展覽'} ${md(EX.start)}–${md(exEnd())}`; $('ex-set').textContent = EX ? '改展覽日期' : '設定展覽日期';
+  $('ex-go').style.display = EX ? '' : 'none'; if (EX) $('ex-go').textContent = `${EX.name || '展覽'} ${md(exFirst())}–${md(exLast())}`; $('ndays').placeholder = exSpan() ? '全期' : '自動'; $('ex-set').textContent = EX ? '改展覽日期' : '設定展覽日期';
   calcSold();
   if (!loaded) { $('view').innerHTML = '<div class="card msg">讀取資料中，還不能確定哪裡有空…</div>'; return; }
   ({ week:renderWeek, plan:renderPlan })[view]();
@@ -383,7 +393,7 @@ function renderWeek(){
   const days = Array.from({length:span()}, (_,i) => addDays(from,i)), ix = buildIndex(days[0], days.at(-1));
   const cols = days.flatMap(d => SK.map(s => [d,s])), key = (c,u) => cols[c][0]+'|'+cols[c][1]+'|'+u.id;
   let h = `<div class="card wkc"><table class="g wk" style="min-width:${152+days.length*NS*60}px"><thead><tr class="dt"><th class="rm" rowspan="2">房號<small>大小</small></th>` +
-    days.map(d => `<th colspan="${NS}" class="dayend ${d===todayIso()?'today':''} ${inEx(d)?'ex':''}">${zh(d)}${d===todayIso()?' 今天':''}${inEx(d)?`<small>展覽第 ${dayDiff(EX.start,d)+1} 天</small>`:''}</th>`).join('') + '</tr><tr class="sl">' +
+    days.map(d => `<th colspan="${NS}" class="dayend ${d===todayIso()?'today':''} ${inEx(d)?'ex':inIn(d)?'exin':inOut(d)?'exout':''}">${zh(d)}${d===todayIso()?' 今天':''}${inEx(d)?`<small>展覽第 ${dayDiff(EX.start,d)+1} 天</small>`:inIn(d)?`<small>進場第 ${dayDiff(EX.inS,d)+1} 天</small>`:inOut(d)?`<small>出場第 ${dayDiff(addDays(exEnd(),1),d)+1} 天</small>`:''}</th>`).join('') + '</tr><tr class="sl">' +
     cols.map((_,i) => `<th class="${i%NS===NS-1?'dayend':''}">${SLOTS[i%NS][1]}</th>`).join('') + '</tr></thead><tbody>';
   const done = new Set();
   UNITS.forEach((u,r) => {
@@ -796,18 +806,21 @@ $('prev').onclick = () => { from = addDays(from, -span()); render(); };
 $('next').onclick = () => { from = addDays(from, span()); render(); };
 $('today').onclick = () => { from = todayIso(); render(); };
 $('ndays').onchange = () => { const v = parseInt($('ndays').value); ndays = v >= 1 ? Math.min(45, v) : 0; try { ndays ? localStorage.setItem('mrDays', ndays) : localStorage.removeItem('mrDays'); } catch(_){} render(); };
+$('lock').onclick = () => { lockD = lockD && lockD === from ? '' : from; try { lockD ? localStorage.setItem('mrLock'+H, lockD) : localStorage.removeItem('mrLock'+H); } catch(_) {} render(); toast(lockD ? '🔒 已鎖定：以後打開都從 '+zh(lockD)+' 開始' : '已解除鎖定，打開會從今天開始'); };
 $('from').onchange = () => { if (okDate($('from').value)) { from = $('from').value; render(); } };
-$('ex-go').onclick = () => { from = EX.start; render(); };
-const exPrev = () => { const a = $('x-s').value, n = +$('x-d').value; $('x-p').textContent = okDate(a) && n >= 1 ? `展期：${zh(a)} 到 ${zh(addDays(a,n-1))}` : ''; };
-$('x-s').oninput = $('x-d').oninput = exPrev;
-$('ex-set').onclick = () => requirePw(() => { $('x-name').value = EX?.name || ''; $('x-s').value = EX?.start || ''; $('x-d').value = EX?.days || 4; $('x-err').textContent = ''; $('x-del').style.display = EX ? '' : 'none'; exPrev(); $('m-ex').classList.add('show'); });
+$('ex-go').onclick = () => { from = exFirst(); render(); };
+const exPrev = () => { const a = $('x-s').value, n = +$('x-d').value, i = $('x-in').value, o = $('x-out').value; if (!(okDate(a) && n >= 1)) { $('x-p').textContent = ''; return; } const e = addDays(a,n-1), f = okDate(i) && i < a ? i : a, l = okDate(o) && o > e ? o : e;
+  $('x-p').textContent = (f < a ? `進場 ${zh(f)}–${zh(addDays(a,-1))}　` : '') + `展期 ${zh(a)}–${zh(e)}` + (l > e ? `　出場 ${zh(addDays(e,1))}–${zh(l)}` : '') + `　表上一次看 ${dayDiff(f,l)+1} 天`; };
+$('x-s').oninput = $('x-d').oninput = $('x-in').oninput = $('x-out').oninput = exPrev;
+$('ex-set').onclick = () => requirePw(() => { $('x-name').value = EX?.name || ''; $('x-s').value = EX?.start || ''; $('x-d').value = EX?.days || 4; $('x-in').value = EX?.inS || ''; $('x-out').value = EX?.outE || ''; $('x-err').textContent = ''; $('x-del').style.display = EX ? '' : 'none'; exPrev(); $('m-ex').classList.add('show'); });
 $('x-x').onclick = () => $('m-ex').classList.remove('show');
 async function saveEx(v){
   if (!online) { $('x-err').textContent = '現在沒有連線，還沒存進去'; return; }
-  try { await runTransaction(SETS, () => v, { applyLocally:false }); if (v) from = v.start; $('m-ex').classList.remove('show'); render(); toast(v ? '✓ 展覽日期已設定' : '✓ 已清除展覽日期'); }
+  try { await runTransaction(SETS, () => v, { applyLocally:false }); if (v) from = v.inS && v.inS < v.start ? v.inS : v.start; $('m-ex').classList.remove('show'); render(); toast(v ? '✓ 展覽日期已設定' : '✓ 已清除展覽日期'); }
   catch (e) { $('x-err').textContent = '沒有存進去：' + e.message; }
 }
-$('x-ok').onclick = () => { const start = $('x-s').value, days = Math.floor(+$('x-d').value); if (!okDate(start)) return $('x-err').textContent = start ? '年份不對，請檢查日期' : '請選展覽第一天'; if (!(days >= 1 && days <= 30)) return $('x-err').textContent = '天數請填 1 到 30'; saveEx({ name:$('x-name').value.trim(), start, days }); };
+$('x-ok').onclick = () => { const start = $('x-s').value, days = Math.floor(+$('x-d').value); if (!okDate(start)) return $('x-err').textContent = start ? '年份不對，請檢查日期' : '請選展覽第一天'; if (!(days >= 1 && days <= 30)) return $('x-err').textContent = '天數請填 1 到 30'; const inS = $('x-in').value, outE = $('x-out').value; if (inS && (!okDate(inS) || inS >= start)) return $('x-err').textContent = '進場第一天要在展覽第一天之前'; if (outE && (!okDate(outE) || outE <= addDays(start,days-1))) return $('x-err').textContent = '出場最後一天要在展覽最後一天之後';
+  saveEx({ name:$('x-name').value.trim(), start, days, ...(inS ? { inS } : {}), ...(outE ? { outE } : {}) }); };
 $('x-del').onclick = () => saveEx(null);
 $('add').onclick = () => requirePw(() => openForm({}));
 $('reload').onclick = () => location.reload();
@@ -877,7 +890,7 @@ async function prune(all){
 }
 let firstEx = true;
 onValue(SETS, s => { const v = s.val(); EX = v && v.start && v.days ? v : null; // 打開時直接跳到展覽第一天；展覽過了就看今天
-  if (firstEx && EX && exEnd() >= todayIso() && from === todayIso() && view === 'week') from = EX.start; firstEx = false; render(); }, console.error);
+  if (firstEx && !lockD && EX && exLast() >= todayIso() && from === todayIso() && view === 'week') from = exFirst(); firstEx = false; render(); }, console.error);
 render();
 </script>
 </body>
