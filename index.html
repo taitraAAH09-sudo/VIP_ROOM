@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V14</title>
+<title>會議室租借一覽表 V16</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -117,6 +117,7 @@
   .catroom .rmx:not(.k-room),.catmulti .rmx:not(.k-multi),.catvip .rmx:not(.k-vip){ opacity:.22; } .catroom .rmx.k-room,.catmulti .rmx.k-multi,.catvip .rmx.k-vip{ animation:glow2 1.25s ease-in-out infinite; }
   @media (prefers-reduced-motion:reduce){ .pin.cat,.rmx{ animation:none !important; } .pin.cat{ box-shadow:0 0 0 3px #ffd64d; } }
   .d3side{ position:absolute; right:12px; top:50%; transform:translateY(-50%); z-index:12; display:flex; flex-direction:column; gap:7px; }
+  .hallseg{ margin-left:14px; display:inline-flex; vertical-align:middle; } .hallseg button{ font-size:15px; padding:7px 14px; }
   .d3side button.off{ opacity:.45; text-decoration:line-through; }
   .d3side button{ width:46px; height:46px; border-radius:9px; border:1.5px solid #d8b25f; background:rgba(255,255,255,.95); color:var(--navy); font-size:19px; font-weight:800; cursor:pointer; line-height:1; padding:0; }
   .mk.en{ font-size:13.5px; font-weight:800; padding:3px 9px; border-radius:12px; border:1.5px solid #fff; z-index:1; }
@@ -156,11 +157,11 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V14</span>
+    <h1>會議室租借一覽表</h1><span class="ver">V16</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
-      <button class="btn pri" id="add">＋ 登記租借</button>
+      <button class="btn" id="xls" title="把這兩館的租借資料匯出成 Excel">⬇ 匯出 Excel</button><button class="btn pri" id="add">＋ 登記租借</button>
     </div>
   </div>
   <div class="warn" id="warn">連線中斷，畫面可能不是最新的，請先不要答應客人。</div>
@@ -227,8 +228,10 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getDatabase, ref, onValue, push, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, onValue, push, runTransaction, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
+/* 館別：南一／南二各一份資料、各自的房間與位置圖；上方按鈕切換（網址 ?hall=2 直接開南二） */
+const H = (() => { try { const q = new URLSearchParams(location.search).get('hall'); if (q) return q === '2' ? '2' : '1'; return localStorage.getItem('mrHall') === '2' ? '2' : '1'; } catch(_) { return '1'; } })(), N2 = H === '2';
 /* 與貴賓室使用狀況表同一個 Firebase 專案；資料放在獨立節點 meetingRoomTool，不會碰到貴賓室資料 */
 const db = getDatabase(initializeApp({
   apiKey:"AIzaSyDM9gqNxouPzNvj1EPtzVL1QMeH2wfEv6s", authDomain:"gurus-cfa66.firebaseapp.com",
@@ -236,11 +239,11 @@ const db = getDatabase(initializeApp({
   storageBucket:"gurus-cfa66.firebasestorage.app", messagingSenderId:"584897610628",
   appId:"1:584897610628:web:d5d7331c022c3b1a3493d1"
 }));
-const BOOKS = ref(db, 'meetingRoomTool/bookings'), SETS = ref(db, 'meetingRoomTool/settings');
+const NODE = h => h === '2' ? 'meetingRoomTool2' : 'meetingRoomTool', BOOKS = ref(db, NODE(H)+'/bookings'), SETS = ref(db, NODE(H)+'/settings'); /* 南一、南二各一份資料 */
 const STAFF_PW = '2870';
 
 /* ── 會議室：只列最小隔間。[房號, 樓層, 所屬大房, 劇院型人數, 教室型人數]（南港展覽館官網） ── */
-const UNITS = [
+const UNITS_1 = [
   ['401','4F','401',384,144],['402a','4F','402',100,56],['402b','4F','402',110,56],['402c','4F','402',110,56],['403','4F','403',125,68],['404','4F','404',90,48],
   ['500','5F','500',140,72],['501','5F','501',105,56],['502','5F','502',95,34],['503','5F','503',110,56],
   ['504a','5F','504',165,80],['504b','5F','504',150,80],['504c','5F','504',150,80],
@@ -255,16 +258,34 @@ const UNITS = [
   ['第1貴賓室','1F',14.3,'133','貴賓1'],['第2貴賓室','1F',14.1,'155','貴賓2'],['第5貴賓室','1F',23.7,'141','貴賓5'],
   ['第3貴賓室','4F',14.2,'437','貴賓3'],['第4貴賓室','4F',14,'407','貴賓4'],['貴賓簡報室','4F',56.9,'405','簡報室'],['新聞中心','4F',52.6,'','新聞中心']
 ].map(([id,floor,ping,no,sn]) => ({id,floor,grp:id,ping,no,sn,kind:'vip'})));
+const UNITS_2 = [
+  ['401','4F','401',80,48],['601','6F','601',64,36],['602','6F','602',70,28],['603','6F','603',50,24],['701a','7F','701',500,240],['701b','7F','701',500,240],['701c','7F','701',500,240],['701d','7F','701',500,240],['701e','7F','701',240,126],['701f','7F','701',240,126],['701g','7F','701',240,126],['701h','7F','701',240,126],
+  ['702a','7F','702',42,16],['702b','7F','702',42,16],['702c','7F','702',60,24],['703a','7F','703',42,16],['703b','7F','703',42,16],['703c','7F','703',60,24]
+].map(([id,floor,grp,th,cl]) => ({id,floor,grp,th,cl,kind:'room'})).concat([
+  /* 多功能場地：[名稱, 樓層, 坪數, 圖上短名] */
+  ['多功能會議室','1F',29,'多功能']
+].map(([id,floor,ping,sn]) => ({id,floor,grp:id,ping,sn,kind:'multi'}))).concat([
+  /* 貴賓室：[名稱, 樓層, 坪數, 平面圖編號, 圖上短名] */
+  ['第1貴賓室','1F',27.8,'','貴賓1'],['第2貴賓室','4F',29,'','貴賓2'],['貴賓休息室','7F',20,'','貴賓休息']
+].map(([id,floor,ping,no,sn]) => ({id,floor,grp:id,ping,no,sn,kind:'vip'})));
+const UNITS = N2 ? UNITS_2 : UNITS_1;
 const KINDS = [['room','會議室'],['multi','多功能場地'],['vip','貴賓室']];
 const mu = u => ({ room:'', multi:'mu', vip:'mu vi' })[u.kind];
 const sizeZh = u => u.ping ? '約 '+Math.round(u.ping)+' 坪' : '坐滿 '+u.th+' 人';
-const COMBO = { // 打通後的人數
+const COMBO_1 = { // 打通後的人數
   '402ab':[234,108],'402bc':[234,108],'402abc':[396,168],'504ab':[336,144],'504bc':[312,128],'504abc':[504,224],
   '505ab':[336,144],'505bc':[312,128],'505abc':[504,224]
 };
+const COMBO_2 = { // 打通後的人數（劇院型、教室型）
+  /* 701：官網的切法（1/12～全室） */
+  '701ab':[1000,474],'701cd':[1000,474],'701ef':[500,240],'701gh':[500,240],'701efgh':[1000,474],'701ae':[780,360],'701bf':[780,360],'701cg':[780,360],'701dh':[780,360],
+  '701abef':[1560,728],'701cdgh':[1560,728],'701abcd':[2000,972],'701abcefg':[2340,1152],'701bcdfgh':[2340,1152],'701abcdefgh':[3240,1512],
+  '702ab':[90,32],'702bc':[120,48],'702abc':[180,60],'703ab':[90,32],'703bc':[120,48],'703abc':[180,60]
+};
+const COMBO = N2 ? COMBO_2 : COMBO_1;
 const SLOTS = [['am','上午','08-12'],['pm','下午','13-17'],['ev','夜間','18-22']];
 const SK = SLOTS.map(s => s[0]);
-const FLOORS = ['5F','4F','1F'];
+const FLOORS = N2 ? ['7F','6F','4F','1F'] : ['5F','4F','1F'];
 const inGrp = g => UNITS.filter(u => u.grp === g);
 
 /* ── 小工具 ── */
@@ -346,7 +367,7 @@ function render(){
   $('from').value = from;
   $('slotseg').style.display = view === 'plan' ? '' : 'none';
   $('slotseg').innerHTML = SLOTS.map(s => `<button data-s="${s[0]}" class="${s[0]===pslot?'on':''}">${s[1]}</button>`).join('');
-  $('tip').textContent = { week:'點「空」就能登記，點有單位的格子可以修改，點左邊的房號看它在哪裡', plan:'位置依官網編號平面圖排列，左右是面向展場來看' }[view];
+  $('tip').textContent = { week:'點「空」就能登記，點有單位的格子可以修改，點左邊的房號看它在哪裡', plan: N2 ? '南二館：上面是北邊（經貿二路62巷），右邊是東邊主入口（經貿二路）' : '位置依官網編號平面圖排列，左右是面向展場來看' }[view];
   $('logout').style.display = authed() ? '' : 'none';
   $('ex-go').style.display = EX ? '' : 'none'; if (EX) $('ex-go').textContent = `${EX.name || '展覽'} ${md(EX.start)}–${md(exEnd())}`; $('ex-set').textContent = EX ? '改展覽日期' : '設定展覽日期';
   calcSold();
@@ -393,8 +414,8 @@ const titleOf = b => `${b.org}｜${unitsZh(b.units)}｜${rangeZh(b)} ${slotZh(b.
 /* ── 位置資料 ──
    座標直接取自官網「1F／4F／5F 西側平面圖」：[左, 右, 上, 下]。下方是經貿二路，上方是展場。
    三張圖比例不同，用 TF 換成同一把尺（以 4F 為準），上下樓層才會對齊。 */
-const TF = { '1F':[1.127,-112,1.127,9], '4F':[1,0,1,0], '5F':[1,0,1,31] };
-const POS = {
+const TF_1 = { '1F':[1.127,-112,1.127,9], '4F':[1,0,1,0], '5F':[1,0,1,31] };
+const POS_1 = {
   '107':[630,658,413,447],'129':[173,209,230,286],'134':[383,428,219,265],'135':[428,450,219,265],'145':[867,926,237,286],'152':[1106,1147,219,263],'153':[1147,1172,219,263],
   '401':[867,1006,393,535],'402a':[1006,1071,430,535],'402b':[1071,1139,430,535],'402c':[1139,1210,430,535],'403':[1210,1276,430,535],'404':[1276,1346,430,535],
   '第1貴賓室':[296,329,218,286],'第2貴賓室':[1199,1234,218,286],'第5貴賓室':[571,629,218,286],'第3貴賓室':[628,666,257,331],'第4貴賓室':[797,831,461,535],'貴賓簡報室':[524,626,428,535],'新聞中心':[456,523,428,535],
@@ -403,19 +424,19 @@ const POS = {
   '504a':[800,874,362,507],'504b':[874,943,362,507],'504c':[943,1006,362,507],'505a':[1006,1079,362,507],'505b':[1079,1147,362,507],'505c':[1147,1215,362,507],'506':[1215,1283,362,507],'507':[1283,1357,362,507],
   '521':[531,668,240,300],'534':[800,868,246,300],'535':[868,903,240,300]
 };
-const OTHER = { // 不在這張表出租的空間，只當背景
+const OTHER_1 = { // 不在這張表出租的空間，只當背景
   '1F':[[104,172,218,286],[210,262,218,286,'洗手間'],[268,295,218,286],[451,505,218,286],[522,538,218,286],[840,866,218,286],[958,1055,218,286],[1174,1198,218,286],[1235,1290,218,286,'洗手間'],[1291,1377,218,286],[502,629,371,467],[659,690,371,467],[805,866,371,467],[867,990,371,467],[991,1173,371,467]],
   '4F':[[5,117,255,331],[118,186,255,331,'洗手間'],[188,257,255,331],[395,475,255,331],[476,494,255,331],[598,627,255,331],[835,864,255,331],[968,1074,255,331],[1212,1278,255,331],[1279,1343,255,331,'洗手間'],[1344,1441,255,331]],
   '5F':[[0,117,224,300],[118,181,224,300,'洗手間'],[182,249,224,300],[394,493,224,300],[904,937,224,300],[974,1057,224,331],[1058,1215,224,331],[1217,1286,224,331],[1287,1333,224,300,'洗手間'],[1335,1450,224,300],[316,462,367,439],[554,668,362,396],[1357,1448,364,438,'532・533']]
 };
-const HALL = { '1F':[['I','#d5e4cc','#4d7a38'],['J','#f3e0c4','#a5661a'],['K','#d2deee','#46689a']], '4F':[['L','#d5e4cc','#4d7a38'],['M','#f3e0c4','#a5661a'],['N','#d2deee','#3f66a6']] };
-const DOOR = { '1F':[['I',355],['J',748],['K',1080]], '4F':[['L',288],['M',731],['N',1105]] };
-const WAY = { // [名稱, x, y]
+const HALL_1 = { '1F':[['I','#d5e4cc','#4d7a38'],['J','#f3e0c4','#a5661a'],['K','#d2deee','#46689a']], '4F':[['L','#d5e4cc','#4d7a38'],['M','#f3e0c4','#a5661a'],['N','#d2deee','#3f66a6']] };
+const DOOR_1 = { '1F':[['I',355],['J',748],['K',1080]], '4F':[['L',288],['M',731],['N',1105]] };
+const WAY_1 = { // [名稱, x, y]
   '1F':[['電梯',553,266],['電梯',942,266],['電扶梯',506,350],['電扶梯',1077,350]],
   '4F':[['電梯',511,300],['電梯',952,300],['電扶梯',458,412],['電扶梯',1110,412]],
   '5F':[['電梯',513,262],['電梯',955,262],['電扶梯',462,384],['挑空',734,440]]
 };
-const WHERE = {
+const WHERE_1 = {
   '新聞中心':'靠經貿二路，左邊電扶梯前面，貴賓簡報室左邊',  '第1貴賓室':'I 區入口左邊','第2貴賓室':'K 區入口再往右，洗手間旁','第5貴賓室':'左邊電梯的右邊，J 區入口左邊','第3貴賓室':'M 區入口左邊','第4貴賓室':'靠經貿二路，M 區入口對面，401 左邊','貴賓簡報室':'靠經貿二路，新聞中心和 406 中間',
   '107':'正門進來的左手邊','129':'最左邊，洗手間旁','134':'I 區入口右邊，I 區辦公室','135':'134 右邊隔壁，平面圖上是儲藏室','145':'J 區入口和右邊電梯之間','152':'K 區入口右邊，K 區辦公室','153':'152 右邊隔壁，平面圖上是儲藏室',
   '401':'靠經貿二路，在 M 區和 N 區入口之間','402a':'靠經貿二路，接近 N 區入口','402b':'N 區入口正對面','402c':'N 區入口對面偏右','403':'靠經貿二路，N 區入口再往右','404':'靠經貿二路，最右邊',
@@ -423,6 +444,45 @@ const WHERE = {
   '500':'靠展場側，左邊洗手間和左邊電梯之間','501':'靠經貿二路，左邊電扶梯前面','502':'靠經貿二路，501 右邊','503':'靠經貿二路，中間挑空的左邊','504a':'靠經貿二路，中間挑空的右邊','504b':'靠經貿二路，接近右邊電梯','504c':'靠經貿二路，右邊電梯對面','505a':'靠經貿二路，504c 右邊','505b':'靠經貿二路，505 的中間','505c':'靠經貿二路，506 左邊','506':'靠經貿二路，507 左邊','507':'靠經貿二路，最右邊',
   '521':'靠展場側，左邊電梯的右邊','534':'靠展場側，504a 對面','535':'534 右邊，靠近右邊電梯'
 };
+const TF_2 = { '1F':[1,0,1,0], '4F':[1,0,1,0], '6F':[1,0,1,0], '7F':[1,0,1,0] };
+/* ── 南二館位置（依官網 1F／4F／6F／7F 平面圖簡化）：[左, 右, 上, 下]；上面是北邊（經貿二路62巷），右邊是東邊主入口（經貿二路），下面是南港路 ── */
+const POS_2 = {
+  '多功能會議室':[1180,1290,212,262],'第1貴賓室':[1180,1290,520,570],
+  '401':[1180,1290,212,262],'第2貴賓室':[1180,1290,520,570],
+  '601':[1180,1290,212,250],'602':[1180,1290,250,284],'603':[1180,1290,284,312],
+  '701a':[861,999,326,417],'701b':[711,861,326,417],'701c':[563,711,326,417],'701d':[417,563,326,417],'701e':[861,999,417,473],'701f':[711,861,417,473],'701g':[563,711,417,473],'701h':[417,563,417,473],
+  '702a':[1004,1083,374,391],'702b':[1004,1083,359,374],'702c':[1004,1083,331,359],'703a':[1004,1083,408,425],'703b':[1004,1083,425,442],'703c':[1004,1083,442,468],'貴賓休息室':[108,180,450,478]
+};
+const OTHER_2 = { // 不在這張表出租的空間，只當背景
+  '1F':[[112,280,232,552,'貨車坡道'],[1140,1172,215,330,'洗手間'],[1140,1172,452,566,'洗手間']],
+  '4F':[[112,280,232,552,'辦公室／貨梯'],[1140,1172,215,330,'洗手間'],[1140,1172,452,566,'洗手間']],
+  '6F':[[1140,1172,215,330,'洗手間'],[1140,1172,452,566,'洗手間']],
+  '7F':[[211,362,330,465,'內部使用'],[259,400,272,322,'西北準備室'],[259,400,476,528,'西南準備室'],[417,999,302,324,'洗手間／休息室'],[417,999,475,498,'洗手間／休息室']]
+};
+const FLAT_2 = { // 平平的區域（展場、長廊、花園），人可以走
+  '1F':[[300,1110,212,385,'Q 區展場','#d5e4cc'],[300,1110,395,568,'P 區展場','#f3e0c4'],[300,1110,283,299,'','#f4f2ec'],[300,1110,483,499,'','#f4f2ec']],
+  '4F':[[300,1110,212,385,'S 區展場','#d2deee'],[300,1110,395,568,'R 區展場','#d5e4cc'],[300,1110,283,299,'','#f4f2ec'],[300,1110,483,499,'','#f4f2ec']],
+  '6F':[[300,1110,212,568,'6F 展館上方（不開放）','#e2dccf']],
+  '7F':[[417,1155,276,301,'星光長廊','#e6dcf3'],[417,1155,500,526,'星光長廊','#e6dcf3'],[1155,1300,276,350,'星光長廊 k','#e6dcf3'],[1155,1300,449,526,'星光長廊 l','#e6dcf3'],[1305,1440,240,540,'空中花園','#cfe6c4']]
+};
+/* 展場入口不在中間：在東側、對著南北兩條主走道（官網平面圖） */
+const HDOOR = N2 ? { '1F':[['← Q 區入口',1128,291,'#4d7a38'],['← P 區入口',1128,491,'#a5661a']], '4F':[['← S 區入口',1128,291,'#3f66a6'],['← R 區入口',1128,491,'#4d7a38']] } : {};
+const PLATE_2 = { '1F':[100,1340,200,580], '4F':[100,1340,200,580], '6F':[100,1340,200,580], '7F':[100,1440,200,580] };
+
+const WAY_2 = { // [名稱, x, y]
+  '1F':[['電扶梯',1235,392]], '4F':[['電扶梯',1235,392]], '6F':[['電扶梯',1235,392]], '7F':[['電扶梯',1232,405]]
+};
+const WHERE_2 = {
+  '多功能會議室':'1F 東北角，入口大廳北邊','第1貴賓室':'1F 東南角，入口大廳南邊',
+  '401':'4F 東北角，S 區展場那頭','第2貴賓室':'4F 東南角，R 區展場那頭',
+  '601':'6F 東側最北邊','602':'6F 東側，601 南邊','603':'6F 東側，602 南邊',
+  '701a':'7F 701 北排最東邊（靠 702）','701b':'7F 701 北排，A 西邊','701c':'7F 701 北排，B 西邊','701d':'7F 701 北排最西邊',
+  '701e':'7F 701 南排最東邊（靠 703）','701f':'7F 701 南排，E 西邊','701g':'7F 701 南排，F 西邊','701h':'7F 701 南排最西邊',
+  '702a':'7F 701 東邊，702 最靠中間那格','702b':'7F 702 中間那格','702c':'7F 702 最北邊那格（最大）',
+  '703a':'7F 701 東邊，703 最靠中間那格','703b':'7F 703 中間那格','703c':'7F 703 最南邊那格（最大）','貴賓休息室':'7F 最西邊，含廁所'
+};
+const TF = N2 ? TF_2 : TF_1, POS = N2 ? POS_2 : POS_1, OTHER = N2 ? OTHER_2 : OTHER_1, WAY = N2 ? WAY_2 : WAY_1, WHERE = N2 ? WHERE_2 : WHERE_1;
+const FLAT = N2 ? FLAT_2 : {}, PLATE = N2 ? PLATE_2 : null, HALL = N2 ? {} : HALL_1, DOOR = N2 ? {} : DOOR_1, WALK = new Set(N2 ? ['701'] : []); // 南二 701 是大廳，人可以走進去
 const tf = (f,[l,r,t,b]) => { const [a,c,d,e] = TF[f]; return [l*a+c, r*a+c, t*d+e, b*d+e]; };
 
 /* 平面圖：與 3D 用同一份位置 */
@@ -433,10 +493,10 @@ function renderPlan(){
     const us = UNITS.filter(u => u.floor === f), n = k => us.filter(u => u.kind === k && !at(u)).length;
     let h = OTHER[f].map(o => `<div class="oth" style="${css(f,o)}">${o[4]||''}</div>`).join('') + WAY[f].map(([t,x,y]) => `<div class="way" style="${css(f,[x-25,x+25,y-10,y+10])}">${t}</div>`).join('');
     if (HALL[f]) h += HALL[f].map(([z,c],i) => `<div class="hall" style="left:${[0,34.4,65.3][i]}%;width:${[34.4,30.9,34.7][i]}%;top:0;height:9%;background:${c}"></div>`).join('') + DOOR[f].map(([z,x]) => `<div class="hall" style="${css(f,[x-55,x+55,f==='1F'?168:198,f==='1F'?200:234]).replace(/top:[^;]+;height:[^;]+/,'top:0;height:9%')}">↑ ${z} 區入口</div>`).join('');
-    if (f === '1F') h += `<div class="way" style="${css(f,[700,800,470,495])}">↑ 正門入口</div><div class="way" style="${css(f,[1190,1290,470,495])}">往捷運站</div>`;
+    h = (FLAT[f]||[]).map(o => `<div class="oth" style="${css(f,o)};background:${o[5]};opacity:.7">${o[4]}</div>`).join('') + h; if (f === '1F') h += N2 ? `<div class="way" style="${css(f,[1300,1400,385,410])}">主入口 →</div>` : `<div class="way" style="${css(f,[700,800,470,495])}">↑ 正門入口</div><div class="way" style="${css(f,[1190,1290,470,495])}">往捷運站</div>`;
     for (let i=0;i<us.length;) { // 同一筆租借打通的隔間畫成一大間
       const u = us[i], id = at(u), b = B[id]; let k = 1; if (id) while (us[i+k] && us[i+k].grp === u.grp && at(us[i+k]) === id) k++;
-      const p = [POS[u.id][0], POS[us[i+k-1].id][1], POS[u.id][2], POS[u.id][3]], nm = u.sn || groupUnits(us.slice(i,i+k).map(x=>x.id))[0].name, so = b && look(u,b,from) === 'sold' && b.org !== '售完' ? '<br>售完' : '';
+      const ps = us.slice(i,i+k).map(x => POS[x.id]), p = [Math.min(...ps.map(q=>q[0])), Math.max(...ps.map(q=>q[1])), Math.min(...ps.map(q=>q[2])), Math.max(...ps.map(q=>q[3]))], nm = u.sn || groupUnits(us.slice(i,i+k).map(x=>x.id))[0].name, so = b && look(u,b,from) === 'sold' && b.org !== '售完' ? '<br>售完' : '';
       h += b ? `<div class="rmx k-${u.kind} ${mu(u)} ${look(u,b,from)}" tabindex="0" data-id="${esc(id)}" style="${css(f,p)}" title="${esc(titleOf(b))}"><b>${nm}</b><span>${esc(b.org)}${so}</span></div>`
         : `<div class="rmx k-${u.kind} ${mu(u)} free" tabindex="0" data-u="${u.id}" data-d="${from}" data-s="${pslot}" style="${css(f,p)}" title="${u.id} 空，${sizeZh(u)}">${p[1]-p[0] < 25 ? `<b style="font-size:10px;white-space:nowrap">${nm}</b>` : `<b>${nm}</b>空`}</div>`;
       i += k;
@@ -450,13 +510,13 @@ function renderPlan(){
 
 /* ── 3D 位置圖 ── */
 const D3 = (() => {
-  const X = p => (p-731)/74, Z = p => (p-430)/74*1.25, GAP = innerWidth < 700 ? 10.5 : 8.4, Y = f => ({ '1F':0, '4F':GAP, '5F':GAP*2 })[f]; // GAP＝樓層間距
+  const X = N2 ? p => (p-731)/74*.8 : p => (p-731)/74, Z = N2 ? p => (p-390)/74*2.35 : p => (p-430)/74*1.25, GAP = N2 ? (innerWidth < 700 ? 14 : 12) : (innerWidth < 700 ? 10.5 : 8.4), /* 南二館接近正方形，前後拉深一點 */ Y = f => FLOORS.length - 1 - FLOORS.indexOf(f) ? GAP*(FLOORS.length-1-FLOORS.indexOf(f)) : 0; // GAP＝樓層間距
   const COL = { free:0x46b877, mfree:0x4a9fe3, vfree:0xf08c74, sold:0x9b9b97, ok:0x24405f, hold:0xf0b83c };
-  const LV = { '135':1, '153':1, '435':1, '442':1, '502':1 }; // 太窄的房間，標籤抬高錯開
+  const LV = N2 ? { '602':1, '702b':1, '703b':1 } : { '135':1, '153':1, '435':1, '442':1, '502':1 }; // 太窄的房間，標籤抬高錯開
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches, un = id => UNITS.find(u => u.id === id);
   const host = document.createElement('div'); host.id = 'd3';
   host.innerHTML = `<div class="d3top"><div id="d3pick"><input id="d3find" type="text" autocomplete="off" placeholder="搜尋房號、貴賓室" aria-label="搜尋房號"><div id="d3list"></div></div><div class="seg" id="d3cat">${KINDS.map(([k,n]) => `<button data-c="${k}" class="${k}">${n}</button>`).join('')}</div>
-    <div class="seg" id="d3seg"><button data-f="">全部</button><button data-f="5F">5F</button><button data-f="4F">4F</button><button data-f="1F">1F</button></div><span>拖曳可以轉，▲▼ 上下看各樓層，＋－ 放大縮小（放大後拖曳會改成移動），「人」開關人潮</span></div>
+    <div class="seg" id="d3seg"><button data-f="">全部</button>${FLOORS.map(f => `<button data-f="${f}">${f}</button>`).join('')}</div><span>拖曳可以轉，▲▼ 上下看各樓層，＋－ 放大縮小（放大後拖曳會改成移動），「人」開關人潮</span></div>
     <div id="d3box"><div id="d3msg">3D 圖載入中…</div><div class="d3side"><button data-m="up" aria-label="往上看" title="往上看">▲</button><button data-m="dn" aria-label="往下看" title="往下看">▼</button><button data-m="in" aria-label="放大" title="放大">＋</button><button data-m="out" aria-label="縮小" title="縮小">－</button><button data-m="ppl" aria-label="人潮" title="人潮：開／關">人</button></div></div><div id="d3info"></div>`;
   const q = s => host.querySelector(s), box = q('#d3box');
   let T, R, scene, cam, G = {}, rooms = {}, pins = {}, marks = [], decals = [], beam, ring, ray, gold;
@@ -467,7 +527,7 @@ const D3 = (() => {
     if (document.activeElement !== q('#d3find')) q('#d3find').value = sel; host.querySelectorAll('#d3seg button').forEach(b => b.classList.toggle('on', b.dataset.f === only));
     host.querySelectorAll('#d3cat button').forEach(b => b.classList.toggle('on', b.dataset.c === cat)); $('view').className = cat ? 'cat'+cat : '';
     if (cat) { const L = UNITS.filter(u => u.kind === cat), n = L.filter(u => !IX.has(from+'|'+pslot+'|'+u.id)).length;
-      q('#d3info').innerHTML = `<b>${kindZh(cat)}</b><span>${['1F','4F','5F'].map(f => [f, L.filter(u => u.floor === f).length]).filter(x => x[1]).map(x => x.join(' 有 ')+' 間').join('，')}<br>${zh(from)} ${slotZh([pslot])}：${n ? '還有 '+n+' 間空' : '售完'}。再按一次標籤就關掉</span>`; return; }
+      q('#d3info').innerHTML = `<b>${kindZh(cat)}</b><span>${FLOORS.slice().reverse().map(f => [f, L.filter(u => u.floor === f).length]).filter(x => x[1]).map(x => x.join(' 有 ')+' 間').join('，')}<br>${zh(from)} ${slotZh([pslot])}：${n ? '還有 '+n+' 間空' : '售完'}。再按一次標籤就關掉</span>`; return; }
     if (!sel) { q('#d3info').innerHTML = '<span>點任何一間，或從上面選房號，就會亮出它在哪一樓、哪一邊。</span>'; return; }
     const u = un(sel), id = IX.get(from+'|'+pslot+'|'+sel), b = B[id];
     q('#d3info').innerHTML = `<b>${sel}</b><span><i class="kind ${u.kind}" style="font-style:normal">${kindZh(u.kind)}</i>　${u.floor}，${WHERE[sel]}<br>${zh(from)} ${slotZh([pslot])}：${b ? esc(b.org)+stZh(b)+(SO.has(sel)?'，展期已售完':'') : '空，'+sizeZh(u)}</span>` +
@@ -483,7 +543,7 @@ const D3 = (() => {
     catch (e) { console.error(e); q('.d3side').remove(); q('#d3msg').textContent = '這台裝置開不了 3D 圖，請看下面的平面圖。'; box.style.height = '90px'; box.style.minHeight = '0'; }
   }
   function build(){
-    R = new T.WebGLRenderer({ antialias:true, alpha:true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+    R = new T.WebGLRenderer({ antialias:true, alpha:true }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
     box.prepend(R.domElement); scene = new T.Scene(); cam = new T.PerspectiveCamera(30, 1, 1, 400); ray = new T.Raycaster(); gold = new T.Color(0xffae00);
     scene.add(new T.HemisphereLight(0xe6f0ff, 0x8a7a60, 2.2)); const sun = new T.DirectionalLight(0xfff1d8, 2.3); sun.position.set(-7, 40, 22); sun.target.position.set(0,7,0); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
     Object.assign(sun.shadow.camera, { left:-16, right:16, top:16, bottom:-16, near:1, far:80 }); scene.add(sun, sun.target);
@@ -496,7 +556,7 @@ const D3 = (() => {
       k.fillStyle = svc || t === '挑空' ? '#fff' : '#453c2a'; k.font = `800 ${F}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; k.textAlign = 'center'; k.textBaseline = 'middle'; L.forEach((x,i) => k.fillText(x, c.width/2, 14+(F+8)*(i+.5)+4));
       const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = R.capabilities.getMaxAnisotropy(); const m = new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({ map:tx, transparent:true, polygonOffset:true, polygonOffsetFactor:-2 }));
       m.rotation.x = -Math.PI/2; m.position.set((X(l)+X(ri))/2, y, (Z(to)+Z(bo))/2); G[f].add(m); decals.push({ m, a:c.width/c.height, w:(X(ri)-X(l))*.94, h:Math.min((Z(bo)-Z(to))*.9, t === '電梯' ? 1.1 : svc ? .8 : 1.15) }); };
-    const OUT = { // 樓板外形
+    const OUT = N2 ? Object.fromEntries(FLOORS.map(f => { const [l,r,t,b] = PLATE[f]; return [f, [['M',l,t],[r,t],[r,b],[l,b]]]; })) /* 南二簡化成長方形 */ : { // 樓板外形
       '1F':[['M',104,212],[1377,212],[1377,515],[474,515],[474,440],[445,408],['Q',420,455,355,455],['Q',258,452,247,336],[104,330]],
       '4F':[['M',3,250],[1441,250],[1441,325],[1459,325],[1459,477],[1352,470],[1352,568],[446,568],[446,468],[405,468],['Q',370,537,288,537],['Q',165,530,150,390],[3,380]],
       '5F':[['M',0,219],[1450,219],[1450,292],[1468,292],[1468,446],[1360,440],[1360,540],[449,540],[449,442],[313,442],[313,366],[0,350]] };
@@ -505,7 +565,7 @@ const D3 = (() => {
       const g = G[f] = new T.Group(); g.position.y = Y(f); scene.add(g);
       const s = new T.Shape(); OUT[f].forEach(p => p[0]==='M' ? s.moveTo(...pt(f,p[1],p[2])) : p[0]==='Q' ? s.quadraticCurveTo(...pt(f,p[1],p[2]), ...pt(f,p[3],p[4])) : s.lineTo(...pt(f,...p)));
       const slab = new T.Mesh(new T.ExtrudeGeometry(s, { depth:.26, bevelEnabled:false, curveSegments:24 }), [floorM, wallM]); slab.rotation.x = -Math.PI/2; slab.position.y = -.26; slab.receiveShadow = slab.castShadow = true; g.add(slab);
-      OTHER[f].forEach(o => block(f, o, .42, beige)); if (f === '5F') block(f, [668,800,368,500], .03, dark);
+      OTHER[f].forEach(o => block(f, o, .42, beige)); if (!N2 && f === '5F') block(f, [668,800,368,500], .03, dark); (FLAT[f]||[]).forEach(([l,r,t,b,lb,c],i) => { block(f,[l,r,t,b],.03+i*.006,mat(c)); if (lb) decal(f,lb,[l,r,t,b],.05+i*.006); });
       const tag = (t,x,y,h,c='',bg='') => { const e = document.createElement('div'), [a,k] = pt(f,x,y); e.className = 'mk '+c; e.textContent = t; if (bg) e.style.background = bg; box.append(e); marks.push({ e, f, c, p:new T.Vector3(a, Y(f)+h, -k) }); };
       if (HALL[f]) { // 展場與入口
         const back = Z(250), cut = [3,505,960,1441];
@@ -515,11 +575,12 @@ const D3 = (() => {
           const ar = new T.Mesh(new T.ExtrudeGeometry(sh,{ depth:.12, bevelEnabled:false }), am); ar.rotation.x = -Math.PI/2; ar.position.set(ax,.12,back+.55); g.add(ar);
           tag('↑ '+z+' 區入口', x, f==='1F'?150:178, .1, 'en', HALL[f][i][2]); });
       }
-      UNITS.filter(u => u.floor === f).forEach(u => { const o = block(f, POS[u.id], u.kind==='room' ? .95 : .72, new T.MeshStandardMaterial({ roughness:.35, metalness:.08 })); o.userData = { id:u.id, h:o.position.y*2 }; rooms[u.id] = o;
+      UNITS.filter(u => u.floor === f).forEach(u => { const o = block(f, POS[u.id], WALK.has(u.grp) ? .08 : u.kind==='room' ? .95 : .72, new T.MeshStandardMaterial({ roughness:.35, metalness:.08 })); o.userData = { id:u.id, h:o.position.y*2 }; rooms[u.id] = o;
         const p = pins[u.id] = document.createElement('button'); p.onclick = e => { e.stopPropagation(); pick(u.id); }; box.append(p); });
       WAY[f].forEach(([t,x,y]) => { const k = 1/TF[f][0], box3 = t === '電梯' ? [x-16*k,x+16*k,y-32*k,y+32*k] : [x-42*k,x+42*k,y-46*k,y+2*k]; if (t === '電梯') block(f, box3, .42, orange); decal(f,t,box3, t === '電梯' ? .44 : t === '電扶梯' ? .2 : .04); }); OTHER[f].forEach(o => o[4] && decal(f,o[4],o,.44));
-      if (f === '1F') { tag('↑ 正門入口',748,512,.1,'en','#7a4b1f'); tag('往捷運站',1240,490,.1,'en','#5b6673'); }
-      tag(f, f==='1F'?80:-30, f==='1F'?275:300, .1, 'fl');
+      if (N2) { if (f === '1F') { tag('主入口（經貿二路）→',1300,392,.1,'en','#7a4b1f'); tag('往捷運（地下通道）',1395,215,.1,'en','#5b6673'); }
+        (HDOOR[f]||[]).forEach(([t,x,y,c]) => tag(t,x,y,.1,'en',c)); tag(f, 40, 300, .1, 'fl'); }
+      else { if (f === '1F') { tag('↑ 正門入口',748,512,.1,'en','#7a4b1f'); tag('往捷運站',1240,490,.1,'en','#5b6673'); } tag(f, f==='1F'?80:-30, f==='1F'?275:300, .1, 'fl'); }
     }
     const c = document.createElement('canvas'); c.width = 4; c.height = 128; const k = c.getContext('2d'), gr = k.createLinearGradient(0,0,0,128); gr.addColorStop(0,'rgba(255,210,77,0)'); gr.addColorStop(1,'rgba(255,210,77,.85)'); k.fillStyle = gr; k.fillRect(0,0,4,128);
     beam = new T.Mesh(new T.CylinderGeometry(.34,.46,3.4,32,1,true), new T.MeshBasicMaterial({ map:new T.CanvasTexture(c), transparent:true, side:T.DoubleSide, depthWrite:false, blending:T.AdditiveBlending }));
@@ -527,10 +588,10 @@ const D3 = (() => {
     /* 人潮：每層樓一群小人在空地上走來走去，會繞開房間 */
     const tones = [0x2f4f6f,0x3b3b3b,0x6b2737,0x1f5f5b,0x8a6a3a,0x4a3f6b,0x22577a,0x7a7f86,0x9c4a2f,0xe8e2d6];
     const bodyG = new T.CylinderGeometry(.055,.075,.3,8); bodyG.translate(0,.15,0); const headG = new T.SphereGeometry(.058,10,8); headG.translate(0,.36,0);
-    const N = { '1F':150, '4F':120, '5F':90 }, dummy = new T.Object3D(), col = new T.Color();
+    const N = N2 ? { '1F':160, '4F':130, '6F':0, '7F':150 } /* 6F 不開放，不放人 */ : { '1F':150, '4F':120, '5F':90 }, dummy = new T.Object3D(), col = new T.Color();
     for (const f of FLOORS) {
       const poly = OUT[f].map(p => p[0]==='Q' ? pt(f,p[3],p[4]) : p[0]==='M' ? pt(f,p[1],p[2]) : pt(f,p[0],p[1])).map(([x,y]) => [x,-y]);
-      const obs = UNITS.filter(u => u.floor === f).map(u => POS[u.id]).concat(OTHER[f]).concat(f === '5F' ? [[668,800,368,500],[0,1500,507,620]] : f === '4F' ? [[0,1500,535,620]] : []) /* 5F 挑空、4F／5F 會議室前面靠經貿二路那條是死路，不給走 */.map(p => { const [l,r,t,b] = tf(f,p); return [X(l)-.12, X(r)+.12, Z(t)-.12, Z(b)+.12]; });
+      const obs = UNITS.filter(u => u.floor === f && !WALK.has(u.grp)).map(u => POS[u.id]).concat(OTHER[f]).concat(N2 ? [] : f === '5F' ? [[668,800,368,500],[0,1500,507,620]] : f === '4F' ? [[0,1500,535,620]] : []) /* 南一：5F 挑空、4F／5F 會議室前面那條是死路 */.map(p => { const [l,r,t,b] = tf(f,p); return [X(l)-.12, X(r)+.12, Z(t)-.12, Z(b)+.12]; });
       const xs = poly.map(p=>p[0]), zs = poly.map(p=>p[1]), bx = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
       const inPoly = (x,z) => { let c = false; for (let i=0,j=poly.length-1;i<poly.length;j=i++){ const [xi,zi]=poly[i],[xj,zj]=poly[j]; if ((zi>z)!==(zj>z) && x < (xj-xi)*(z-zi)/(zj-zi)+xi) c = !c; } return c; };
       const okAt = (x,z) => inPoly(x,z) && inPoly(x+.15,z) && inPoly(x-.15,z) && inPoly(x,z+.15) && inPoly(x,z-.15) && !obs.some(o => x>o[0] && x<o[1] && z>o[2] && z<o[3]);
@@ -540,7 +601,8 @@ const D3 = (() => {
       for (let i=0;i<N[f];i++){ const a = spot(); if (!a) break; const g2 = spot() || a; bodies.setColorAt(i, col.set(tones[(Math.random()*tones.length)|0]));
         L.push({ x:a[0], z:a[1], tx:g2[0], tz:g2[1], v:.35+Math.random()*.45, ph:Math.random()*6.28, wait:Math.random()*2 }); }
       bodies.count = heads.count = L.length; if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true; G[f].add(bodies, heads);
-      crowd.push({ f, L, bodies, heads, okAt, spot, dummy });
+      const lifts = UNITS.filter(u => u.floor === f && WALK.has(u.grp)).map(u => { const [l,r,t,b] = tf(f,POS[u.id]); return [X(l),X(r),Z(t),Z(b)]; });
+      crowd.push({ f, L, bodies, heads, okAt, spot, dummy, lift:(x,z) => lifts.some(o => x>o[0]&&x<o[1]&&z>o[2]&&z<o[3]) });
     }
     new ResizeObserver(size).observe(box); info();
   }
@@ -551,14 +613,14 @@ const D3 = (() => {
           if (d < .1) { const n = spot(); if (n) { p.tx = n[0]; p.tz = n[1]; } p.wait = Math.random() < .35 ? 1+Math.random()*3 : 0; }
           else { const st = Math.min(d, p.v*dt), nx = p.x+dx/d*st, nz = p.z+dz/d*st; if (okAt(nx,nz)) { p.x = nx; p.z = nz; p.ph += dt*9; } else { const n = spot(); if (n) { p.tx = n[0]; p.tz = n[1]; } } } } }
         const bob = p.wait > 0 || still ? 0 : Math.abs(Math.sin(p.ph))*.025;
-        dummy.position.set(p.x, bob, p.z); dummy.rotation.set(0, Math.atan2(p.tx-p.x, p.tz-p.z), 0); dummy.scale.set(1/cur.sx, crowdOn ? 1 : .0001, 1); dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix); heads.setMatrixAt(i, dummy.matrix); });
+        dummy.position.set(p.x, bob + (c.lift(p.x,p.z) ? .08 : 0), p.z); dummy.rotation.set(0, Math.atan2(p.tx-p.x, p.tz-p.z), 0); dummy.scale.set(1/cur.sx, crowdOn ? 1 : .0001, 1); dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix); heads.setMatrixAt(i, dummy.matrix); });
       bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true; }
   }
   function aim(){ // 算鏡頭距離，讓要看的範圍剛好塞滿
     if (!T) return; const asp = box.clientWidth / box.clientHeight || 1, small = box.clientWidth < 700, t = Math.tan(Math.PI/12);
-    const lim = only ? 3 : GAP*1.15; px = zm > 1 ? Math.max(-15, Math.min(15, px)) : 0; goal.el = small ? (only ? 1.08 : .8) : only ? .84 : .74; py = Math.max(-lim, Math.min(lim, py));
-    goal.d = Math.max((small?20:21.5)/2/t/asp + 3, (only ? 8.4 : small ? 22 : 19.4)/2/t + 3) / zm;
-    goal.sx = small ? 1 : Math.max(1, Math.min(1.75, goal.d*zm*2*t*asp*.8/20)); goal.x = (zm > 1 && sel ? rooms[sel].position.x*goal.sx*(1-1/zm)*1.2 : 0) + px; goal.y = (only ? Y(only)+.3 : GAP+.5) + py; goal.z = only === '5F' ? -.3 : only ? -1 : -.8;
+    const lim = only ? 5 : GAP*(N2 ? 2.2 : 1.8); px = zm > 1 ? Math.max(-15, Math.min(15, px)) : 0; goal.el = small ? (only ? 1.08 : .8) : only ? .84 : .74; py = Math.max(-lim, Math.min(lim, py));
+    goal.d = Math.max((small?20:21.5)/2/t/asp + 3, (N2 ? (only ? 15 : small ? 56 : 50) : (only ? 8.4 : small ? 22 : 19.4))/2/t + 3) / zm;
+    goal.sx = small ? 1 : Math.max(1, Math.min(1.75, goal.d*zm*2*t*asp*.8/20)); goal.x = (zm > 1 && sel ? rooms[sel].position.x*goal.sx*(1-1/zm)*1.2 : 0) + px; goal.y = (only ? Y(only)+.3 : GAP*(FLOORS.length-1)/2+.5) + py; goal.z = only === '5F' ? -.3 : only ? -1 : -.8;
   }
   function paint(){
     if (!ready) return; for (const f of FLOORS) G[f].visible = !only || only === f;
@@ -568,8 +630,10 @@ const D3 = (() => {
   }
   function size(){ if (!ready || !box.clientWidth) return; R.setSize(box.clientWidth, box.clientHeight, false); cam.aspect = box.clientWidth/box.clientHeight; cam.updateProjectionMatrix(); aim(); Object.assign(cur, { d:goal.d, x:goal.x, sx:goal.sx }); go(); }
   function put(e, v, dy, min=-999){ const s = v.clone().project(cam); e.style.transform = `translate(${Math.max(min, (s.x+1)/2*box.clientWidth).toFixed(1)}px,${((1-s.y)/2*box.clientHeight-dy).toFixed(1)}px) translate(-50%,-100%)`; }
+  let idle = false, lastR = 0;
   function frame(now){
     raf = 0; if (!ready || !host.isConnected || document.hidden) return;
+    if (idle && now - lastR < 40) { raf = requestAnimationFrame(frame); return; } lastR = now; /* 只有人在走時，一秒畫 25 張就夠，電腦比較不卡 */
     const dt = Math.min((now-last)/1000, .05); last = now; const k = still ? 1 : 1-Math.exp(-dt*5); let mv = 0;
     for (const n in goal) { const e = goal[n]-cur[n]; mv = Math.max(mv, Math.abs(e)); cur[n] += e*k; }
     for (const f of FLOORS) G[f].scale.x = cur.sx; decals.forEach(d => { const h = Math.min(d.h, d.w*cur.sx/d.a); d.m.scale.set(h*d.a/cur.sx, h, 1); });
@@ -586,7 +650,7 @@ const D3 = (() => {
       const lv = u.kind !== 'room' ? LV[u.id]||0 : pitch < 30 ? i%3 : pitch < 62 ? i%2 : 0, st = sel === u.id ? (pitch<62 ? 58 : 34) : 7 + lv*(tiny ? (small?17:26) : 42);
       p.style.setProperty('--st', st+'px'); p.style.setProperty('--mw', Math.max(44, pitch*(pitch<62?1.6:.9))+'px'); put(p, new T.Vector3(o.position.x*cur.sx, Y(u.floor)+o.position.y+o.userData.h/2, o.position.z + (small && sel !== u.id && o.position.z > 0 ? .95 : 0)), st); });
     marks.forEach(m => { const show = !only || only === m.f; m.e.style.display = show ? '' : 'none'; if (show) put(m.e, m.p.clone().setX(m.p.x*cur.sx), 0, m.c === 'fl' ? 22 : 0); });
-    if (mv > .002 || grow < 1 || ((sel || cat || crowdOn) && !still)) go();
+    idle = !(mv > .002 || grow < 1 || sel || cat); if (mv > .002 || grow < 1 || ((sel || cat || crowdOn) && !still)) go();
   }
   function go(){ if (!raf && ready) { if (performance.now()-last > 100) last = performance.now()-16; raf = requestAnimationFrame(frame); } }
   document.addEventListener('visibilitychange', go);
@@ -594,18 +658,18 @@ const D3 = (() => {
   let dn = null;
   box.onpointerdown = e => { if (!e.target.closest('.pin,.d3side')) dn = { x:e.clientX, y:e.clientY, az:goal.az, py, px, mv:false }; };
   addEventListener('pointermove', e => { if (!dn) return; const dx = e.clientX-dn.x, dy = e.clientY-dn.y; if (Math.hypot(dx,dy) > 5) dn.mv = true; if (!dn.mv) return;
-    if (zm > 1) px = dn.px - dx*goal.d*.00065; else goal.az = Math.max(-1.1, Math.min(1.1, dn.az - dx*.005)); py = dn.py + dy*goal.d*.00075; aim(); go(); });
+    if (zm > 1) px = dn.px - dx*goal.d*.00065; else goal.az = Math.max(-1.55, Math.min(1.55, dn.az - dx*.005)); py = dn.py + dy*goal.d*.00075; aim(); go(); });
   addEventListener('pointerup', e => { const d = dn; dn = null; if (!d || d.mv || !ready) return; const b = box.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1, 1-(e.clientY-b.top)/b.height*2), cam);
     const h = ray.intersectObjects(UNITS.filter(u => !only || u.floor === only).map(u => rooms[u.id]), false)[0]; if (h) pick(h.object.userData.id); });
   addEventListener('pointercancel', () => dn = null);
-  q('.d3side').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (m==='up') py += only ? 1 : GAP/2; if (m==='dn') py -= only ? 1 : GAP/2; if (m==='ppl') { crowdOn = !crowdOn; e.target.classList.toggle('off', !crowdOn); go(); return; } if (m==='in') zm = Math.min(3, zm*1.3); if (m==='out') zm = Math.max(.8, zm/1.3); if (Math.abs(zm-1) < .03) zm = 1; aim(); go(); };
+  q('.d3side').onclick = e => { const m = e.target.dataset.m; if (!m) return; if (m==='up') py += only ? 1 : GAP/2; if (m==='dn') py -= only ? 1 : GAP/2; if (m==='ppl') { crowdOn = !crowdOn; e.target.classList.toggle('off', !crowdOn); go(); return; } if (m==='in') zm = Math.min(3, zm*1.3); if (m==='out') zm = Math.max(.6, zm/1.3); if (Math.abs(zm-1) < .03) zm = 1; aim(); go(); };
   /* 搜尋房號：有按標籤就只列那一類，打字就全部一起找 */
   const inp = q('#d3find'), list = q('#d3list'); let typed = false;
   const found = () => { const t = typed ? inp.value.trim().toLowerCase() : ''; return UNITS.filter(u => t ? u.id.toLowerCase().includes(t) || (u.sn && (u.no.includes(t) || u.sn.includes(t))) || (u.id === '429' && '429-1'.includes(t)) : !cat || u.kind === cat); };
   function drawList(){
     const hits = found(), ks = KINDS.filter(([k]) => hits.some(u => u.kind === k));
-    list.innerHTML = (hits.length ? ks.map(([k,n]) => `<div style="margin-bottom:6px"><span class="kind ${k}">${n}</span></div>` + ['1F','4F','5F'].map(f => { const us = hits.filter(u => u.kind === k && u.floor === f); return us.length ? `<div class="chips"><span class="fn">${f}</span>${us.map(u => `<button class="chip ${mu(u)} ${u.id===sel?'on':''}" data-pick="${u.id}">${u.id}</button>`).join('')}</div>` : ''; }).join('')).join('') : '<div class="none">找不到這個房號</div>');
+    list.innerHTML = (hits.length ? ks.map(([k,n]) => `<div style="margin-bottom:6px"><span class="kind ${k}">${n}</span></div>` + FLOORS.slice().reverse().map(f => { const us = hits.filter(u => u.kind === k && u.floor === f); return us.length ? `<div class="chips"><span class="fn">${f}</span>${us.map(u => `<button class="chip ${mu(u)} ${u.id===sel?'on':''}" data-pick="${u.id}">${u.id}</button>`).join('')}</div>` : ''; }).join('')).join('') : '<div class="none">找不到這個房號</div>');
   }
   const shut = () => { list.classList.remove('show'); typed = false; inp.blur(); inp.value = sel; }, open = () => { typed = false; drawList(); list.classList.add('show'); inp.select(); };
   inp.onfocus = open; inp.oninput = () => { typed = true; drawList(); list.classList.add('show'); };
@@ -651,7 +715,7 @@ function drawForm(){
   $('b-slots').innerHTML = `<button class="chip all ${F.slots.length===3?'on':''}" data-slot="all">全天</button>` + SLOTS.map(s => `<button class="chip ${F.slots.includes(s[0])?'on':''}" data-slot="${s[0]}">${s[1]} ${s[2]}</button>`).join('');
   const tk = Object.fromEntries(UNITS.map(u => [u.id, takenBy(u.id)]));
   const chip = u => `<button class="chip ${mu(u)} ${F.units.includes(u.id)?'on':tk[u.id]?'no':''}" data-unit="${u.id}" title="${tk[u.id]?esc('已有：'+tk[u.id]):sizeZh(u)}">${u.id}</button>`;
-  $('b-rooms').innerHTML = KINDS.map(([k,kn]) => `<div style="margin:9px 0 5px"><span class="kind ${k}">${kn}</span></div>` + ['1F','4F','5F'].filter(f => UNITS.some(u => u.floor===f && u.kind===k)).map(f => '<div class="chips" style="margin-bottom:7px"><span class="fn">'+f+'</span>' + [...new Set(UNITS.filter(u=>u.floor===f&&u.kind===k).map(u=>u.grp))].map(g => {
+  $('b-rooms').innerHTML = KINDS.map(([k,kn]) => `<div style="margin:9px 0 5px"><span class="kind ${k}">${kn}</span></div>` + FLOORS.slice().reverse().filter(f => UNITS.some(u => u.floor===f && u.kind===k)).map(f => '<div class="chips" style="margin-bottom:7px"><span class="fn">'+f+'</span>' + [...new Set(UNITS.filter(u=>u.floor===f&&u.kind===k).map(u=>u.grp))].map(g => {
     const L = inGrp(g); if (L.length === 1) return chip(L[0]);
     return `<span class="grp">${L.map(chip).join('')}<button class="chip all ${L.every(u=>F.units.includes(u.id))?'on':L.some(u=>tk[u.id])?'no':''}" data-all="${g}">全室</button></span>`;
   }).join('') + '</div>').join('')).join('');
@@ -723,6 +787,8 @@ $('view').ondrop = e => {
 };
 
 /* ── 上方按鈕 ── */
+$('hallseg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.h === H));
+$('hallseg').onclick = e => { const h = e.target.dataset.h; if (!h || h === H) return; try { localStorage.setItem('mrHall', h); } catch(_) {} location.search = '?hall=' + h; };
 $('views').onclick = e => { if (e.target.dataset.v) { view = e.target.dataset.v; render(); } };
 $('slotseg').onclick = e => { if (e.target.dataset.s) { pslot = e.target.dataset.s; render(); } };
 $('prev').onclick = () => { from = addDays(from, -span()); render(); };
@@ -745,6 +811,52 @@ $('x-del').onclick = () => saveEx(null);
 $('add').onclick = () => requirePw(() => openForm({}));
 $('reload').onclick = () => location.reload();
 let lastFit = fit(); addEventListener('resize', () => { if (fit() !== lastFit) { lastFit = fit(); render(); } else freeze(); });
+
+
+/* ── 匯出 Excel：南一、南二一起匯出（每館一張一覽、外加一張全部租借清單） ── */
+const HALLS = { '1':{ name:'南一館', U:UNITS_1 }, '2':{ name:'南二館', U:UNITS_2 } };
+const grpName = (ids, U) => { const out = []; U.filter(u => ids.includes(u.id)).forEach(u => { const g = out.find(x => x.g === u.grp); g ? g.us.push(u) : out.push({ g:u.grp, us:[u] }); });
+  return out.map(({g,us}) => us.length === 1 ? us[0].id : us.length === U.filter(u => u.grp === g).length ? g+' 全室' : g + us.map(u => u.id.slice(3)).join('+')).join('、'); };
+/* 每個單位固定一個顏色（同名字永遠同色） */
+const XPAL = ['BFE3C8','BCD7F2','F6CFC4','D9CCF0','F7E0A8','C4E8E4','F2C9DF','D6E5B5','E8D3BF','C8D1EE'];
+const xlsColor = n => { let h = 0; for (const ch of String(n)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return XPAL[h % XPAL.length]; }, xlsDark = () => false;
+const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'; /* 這版可以上色 */ sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+$('xls').onclick = async () => {
+  const btn = $('xls'); btn.disabled = true; btn.textContent = '匯出中…';
+  try {
+    await loadXLSX(); const days = Array.from({length:span()}, (_,i) => addDays(from,i)), wb = XLSX.utils.book_new(), list = [];
+    for (const h of ['1','2']) {
+      const all = h === H ? B : Object.fromEntries(Object.entries((await get(ref(db, NODE(h)+'/bookings'))).val() || {}).filter(([,b]) => b && b.start && b.end).map(([k,b]) => [k, norm(b)]));
+      const U = HALLS[h].U, at = {};
+      Object.values(all).forEach(b => { (b.units||[]).forEach(id => { for (let d = b.start; d <= b.end; d = addDays(d,1)) (b.slots||SK).forEach(sl => at[d+'|'+sl+'|'+id] = b); });
+        list.push({ 館別:HALLS[h].name, 單位:b.org, 房間:grpName(b.units||[], U), 開始:b.start, 結束:b.end, 時段:slotZh(b.slots||SK), 狀態:b.status==='hold' ? '保留中' : b.status==='sold' ? '售完' : '已確定', 保留到:b.until||'', 備註:b.note||'' }); });
+      const head = ['樓層','房間','種類','大小'].concat(days.flatMap(d => SLOTS.map(sl => zh(d)+' '+sl[1])));
+      const cells = U.map(u => days.flatMap(d => SK.map(sl => at[d+'|'+sl+'|'+u.id] || null)));
+      const rows = U.map((u,r) => [u.floor, u.id, kindZh(u.kind), u.ping ? Math.round(u.ping)+'坪' : u.th+'人'].concat(cells[r].map(b => b ? b.org + (b.status==='hold' ? '（保留）' : b.status==='sold' && b.org !== '售完' ? '（售完）' : '') : '')));
+      const ws = XLSX.utils.aoa_to_sheet([head].concat(rows)); ws['!cols'] = [{wch:6},{wch:12},{wch:10},{wch:8}].concat(head.slice(4).map(() => ({wch:14}))); ws['!merges'] = [];
+      const A = (r,c) => XLSX.utils.encode_cell({ r, c }), thin = { style:'thin', color:{ rgb:'C9BDA7' } }, bd = { top:thin, bottom:thin, left:thin, right:thin };
+      head.forEach((_,c) => { const x = ws[A(0,c)]; if (x) x.s = { font:{ bold:true, color:{ rgb:'FFFFFF' } }, fill:{ fgColor:{ rgb:'1F2F44' } }, alignment:{ horizontal:'center', vertical:'center', wrapText:true }, border:bd }; });
+      rows.forEach((row,r) => row.forEach((_,c) => { const x = ws[A(r+1,c)] || (ws[A(r+1,c)] = { t:'s', v:'' }); x.s = { alignment:{ horizontal:c<2?'left':'center', vertical:'center', wrapText:true }, border:bd, font:{ bold:c===1 } }; }));
+      /* 同一單位、同一狀態連在一起的格子：先往右、再往下合併成一大塊，塗同一個顏色 */
+      const key = b => b ? b.org + '|' + b.status : '', used = new Set(), C0 = 4;
+      for (let r = 0; r < cells.length; r++) for (let c = 0; c < cells[r].length; c++) {
+        const b = cells[r][c]; if (!b || used.has(r+','+c)) continue; const k = key(b);
+        let w = 1; while (c+w < cells[r].length && !used.has(r+','+(c+w)) && key(cells[r][c+w]) === k) w++;
+        let h = 1; while (r+h < cells.length && U[r+h].floor === U[r].floor && Array.from({length:w}, (_,i) => c+i).every(cc => !used.has((r+h)+','+cc) && key(cells[r+h][cc]) === k)) h++;
+        for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) used.add((r+i)+','+(c+j));
+        if (w > 1 || h > 1) ws['!merges'].push({ s:{ r:r+1, c:c+C0 }, e:{ r:r+h, c:c+w-1+C0 } });
+        const fill = b.status === 'hold' ? 'FCE7B2' : b.status === 'sold' ? 'D9D9D6' : xlsColor(b.org), dark = b.status === 'ok' && xlsDark(b.org);
+        for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) { const x = ws[A(r+1+i, c+C0+j)]; x.s = { ...x.s, fill:{ fgColor:{ rgb:fill } }, font:{ bold:true, color:{ rgb: dark ? 'FFFFFF' : '1F2F44' } } }; }
+      }
+      XLSX.utils.book_append_sheet(wb, ws, HALLS[h].name+' 一覽');
+    }
+    list.sort((a,b) => a.開始 < b.開始 ? -1 : a.開始 > b.開始 ? 1 : a.館別 < b.館別 ? -1 : 1);
+    const ws2 = XLSX.utils.json_to_sheet(list.length ? list : [{ 館別:'', 單位:'（沒有租借紀錄）' }]); ws2['!cols'] = [{wch:8},{wch:22},{wch:20},{wch:11},{wch:11},{wch:12},{wch:8},{wch:11},{wch:24}];
+    XLSX.utils.book_append_sheet(wb, ws2, '全部租借清單');
+    XLSX.writeFile(wb, `會議室租借_${from}_起${days.length}天.xlsx`); toast('✓ 已匯出 Excel（南一、南二都在裡面）');
+  } catch (e) { console.error(e); toast('匯出失敗：' + (e.message || '請確認網路')); }
+  btn.disabled = false; btn.textContent = '⬇ 匯出 Excel';
+};
 
 /* ── 即時同步 ── */
 let was = false;
