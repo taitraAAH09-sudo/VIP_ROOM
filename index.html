@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V25</title>
+<title>會議室租借一覽表 V26</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -71,6 +71,7 @@
   #lpth{ display:grid; grid-template-columns:repeat(6,1fr); gap:6px; } #lpth button{ font:inherit; font-size:13px; font-weight:700; color:var(--navy); background:#f7f4ee; border:2px solid var(--line); border-radius:8px; padding:3px; cursor:pointer; line-height:1.3; } #lpth button.on{ border-color:var(--gold); background:#fff3d3; }
   #lpth canvas,#lpth img{ display:block; width:100%; aspect-ratio:3/2; object-fit:contain; border-radius:5px; background:#e9ecec; margin-bottom:3px; } #lpth b{ display:block; color:var(--danger); font-size:15px; }
   #laypop.dock{ position:absolute; left:12px !important; top:12px !important; z-index:14; width:min(440px,46%); max-height:calc(100% - 24px); overflow:auto; cursor:default; border-color:#ffd24d; border-width:3px; } #laypop.dock #lpbig{ height:min(250px,30vh); min-height:130px; } #laypop.dock #lpth{ grid-template-columns:repeat(3,1fr); } #laypop.dock #lpth canvas,#laypop.dock #lpth img{ aspect-ratio:2/1; }
+  #laypop .f{ font-size:14px; margin-top:3px; } #laypop .f b{ color:var(--free-ink); } #lpbig.site{ cursor:pointer; }
   #lpx{ float:right; border:0; background:var(--navy); color:#fff; font:inherit; font-size:13px; font-weight:700; border-radius:6px; padding:4px 10px; cursor:pointer; }
   @media (max-width:760px){ #laypop.dock{ width:auto; left:8px !important; right:8px; top:auto !important; bottom:58px; padding:7px 8px; } #laypop.dock #lpbig,#laypop.dock .w,#laypop.dock #lpth [data-k="5"]{ display:none; } #laypop.dock #lpth{ grid-template-columns:repeat(5,1fr); margin-top:6px; gap:4px; } #laypop.dock #lpth button{ font-size:11.5px; } #laypop.dock b.h{ font-size:15px; } }
   .bk.late{ outline:2px solid var(--danger); outline-offset:-2px; }
@@ -173,7 +174,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V25</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V26</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -303,25 +304,28 @@ if (!N2) Object.assign(LAY, { '402ab':[234,144,108,56,42],'402bc':[234,144,108,5
 const PL4 = (n) => [[n,n],[n,n]], PLANS = N2 ? {} : (() => {
   const A = { s:[18.5,9.8], t:[[[15,6]],[[15,5]]], d:[20,20,20], c:PL4(10), o:[16,6], u:[16,6] }, Bc = { ...A, s:[19,8.6], t:[[[15,5]],[[15,5]]] }, b2 = { s:[13.8,9.2], t:[[[10,5]],[[10,6]]], d:[12,12,12], c:PL4(7), o:[12,6], u:[10,6] };
   const ab4 = { s:[17.7,13.8], t:[[[13,9]],[[13,9]]], d:[18,18,18,18], c:[[9,9],[9,9],[9,9]], o:[18,10], u:[16,10] }, ab5 = { s:[18,18.5], t:[[[14,12]],[[14,12]]], d:[18,18,18,18,18,18], c:[[9,9],[9,9],[9,9],[9,9]], o:[16,16], u:[16,16] }, bc5 = { ...ab5, t:[[[13,12]],[[13,12]]], c:[[8,8],[8,8],[8,8],[8,8]] };
-  return { '401':{ s:[20.2,18.6], t:[[[16,12]],[[16,12]]], d:Array(6).fill([9,9]), c:[[9,9],[9,9],[9,9],[9,9]], o:[20,16], u:[18,16] }, '402a':{ ...b2, t:[[[10,5]],[[10,5]]] }, '402b':b2, '402c':b2,
+  return { '401':{ s:[26.2,18.7], x:1.3, t:[[[16,12]],[[16,12]]], d:Array(6).fill([9,9]), c:[[9,9],[9,9],[9,9],[9,9]], o:[20,16], u:[18,16] }, '402a':{ ...b2, t:[[[10,5]],[[10,5]]] }, '402b':b2, '402c':b2,
     '403':{ s:[17.3,8.8], t:[[[13,5]],[[9,5],[5,3]]], d:[16,18,12], c:[[9,9],[10,6]], o:[16,6], u:[14,6] }, '404':{ s:[12,8.6], t:[[[9,5]],[[9,5]]], d:[12,12,12], c:PL4(6), o:[12,6], u:[9,6] },
     '500':{ s:[16,8], t:[[[14,5]],[[14,5]]], d:[[10,10],[10,10],[8,10]], c:PL4(9), o:[20,6], u:[20,6] }, '501':{ s:[15,8.6], t:[[[11,5]],[[10,5]]], d:[14,14,14], c:PL4(7), o:[12,6], u:[12,6] },
     '502':{ s:[15.5,8.8], t:[[[9,5]],[[10,5]]], d:[10,10,14], c:[[5],[6],[6]], o:[10,6], u:[10,6] }, '503':{ s:[15.5,9], t:[[[10,6]],[[10,5]]], d:[14,14,14], c:PL4(7), o:[12,6], u:[12,6] },
     '504a':A,'504b':Bc,'504c':Bc,'505a':A,'505b':Bc,'505c':Bc,'506':A,'507':A,'402ab':ab4,'402bc':ab4,'504ab':ab5,'504bc':bc5,'505ab':ab5,'505bc':bc5 }; })();
 /* 算出每張椅子、每張桌子的位置：a＝離布幕幾公尺，b＝橫向幾公尺，f＝人面向哪邊（0 面向布幕、1 背對布幕、2 面向 b 小的那邊、3 面向 b 大的那邊） */
 function layout(key, k){
-  const P = PLANS[key], [L,W] = P.s, F = 2.7, room = L-F-.7, ch = [], tb = [], sit = (a,b,f) => ch.push({ a, b, f }), desk = (a,b,la,lb) => tb.push({ a, b, la, lb });
-  if (k === 0) { const wd = P.t.map(x => Math.max(...x.map(y => y[1]))), R = Math.max(...P.t.map(x => x.reduce((t,y) => t+y[0], 0))), pa = Math.min(1, room/(R-1)), sum = wd.reduce((t,x) => t+x, 0), gap = 1.3, pb = Math.min(.62, (W-1-gap*(wd.length-1))/sum); let b = (W-sum*pb-gap*(wd.length-1))/2;
+  const P = PLANS[key], [L,W] = P.s, F = 2.7, xx = P.x || 1, room = L-F-.7, ch = [], tb = [], sit = (a,b,f) => ch.push({ a, b, f }), desk = (a,b,la,lb) => tb.push({ a, b, la, lb });
+  if (k === 0) { const wd = P.t.map(x => Math.max(...x.map(y => y[1]))), R = Math.max(...P.t.map(x => x.reduce((t,y) => t+y[0], 0))), pa = Math.min(xx, room/(R-1)), sum = wd.reduce((t,x) => t+x, 0), gap = 1.3, pb = Math.min(.62, (W-1-gap*(wd.length-1))/sum); let b = (W-sum*pb-gap*(wd.length-1))/2;
     P.t.forEach((bl,i) => { let q = 0; bl.forEach(([rs,n]) => { for (let x = 0; x < rs; x++, q++) for (let y = 0; y < n; y++) sit(F+q*pa, b+(y+.5)*pb, 0); }); b += wd[i]*pb+gap; }); }
-  else if (k === 1) { const ln = P.d.map(x => [].concat(x)), mx = Math.max(...ln.map(x => x.reduce((t,y) => t+y, 0))), sg = Math.max(...ln.map(x => x.length))-1, gap = 1.3, p = Math.min(.7, (room-gap*sg)/mx), pb = Math.min(2.9, (W-.6)/ln.length);
+  else if (k === 1) { const ln = P.d.map(x => [].concat(x)), mx = Math.max(...ln.map(x => x.reduce((t,y) => t+y, 0))), sg = Math.max(...ln.map(x => x.length))-1, gap = 1.3, p = Math.min(.7*xx, (room-gap*sg)/mx), pb = Math.min(2.9, (W-.6)/ln.length);
     ln.forEach((x,i) => { const b = W/2+(i-(ln.length-1)/2)*pb; let a = F-.3; x.forEach((n,j) => { desk(a+n*p/2, b, n*p, .6); for (let y = 0; y < n; y++) { sit(a+(y+.5)*p, b-.62, 3); sit(a+(y+.5)*p, b+.62, 2); } a += (sg ? Math.max(...ln.map(z => z[j]||0)) : n)*p+gap; }); }); }
-  else if (k === 2) { const cols = P.c.flat().length, R = Math.max(...P.c.flat()), gap = Math.min(1.3, (W-.6-cols*1.4)/Math.max(1, P.c.length-1)), pa = Math.min(1.55, (room-.6)/(R-1)); let b = (W-cols*1.4-gap*(P.c.length-1))/2;
+  else if (k === 2) { const cols = P.c.flat().length, R = Math.max(...P.c.flat()), gap = Math.min(1.3, (W-.6-cols*1.4)/Math.max(1, P.c.length-1)), pa = Math.min(1.55*xx, (room-.6)/(R-1)); let b = (W-cols*1.4-gap*(P.c.length-1))/2;
     P.c.forEach(bl => { bl.forEach(n => { for (let x = 0; x < n; x++) { const a = F+x*pa; desk(a, b+.7, .5, 1.36); sit(a+.58, b+.36, 0); sit(a+.58, b+1.04, 0); } b += 1.4; }); b += gap; }); }
-  else { const [n,m] = k === 3 ? P.o : P.u, p = Math.min(.7, (room-.9)/n), pb = Math.min(.7, (W-2.6)/m), la = n*p, lb = m*pb, a0 = Math.max(F, (L+.6-la)/2), b0 = (W-lb)/2;
+  else { const [n,m] = k === 3 ? P.o : P.u, p = Math.min(.7*xx, (room-.9)/n), pb = Math.min(.7, (W-2.6)/m), la = n*p, lb = m*pb, a0 = Math.max(F, (L+.6-la)/2), b0 = (W-lb)/2;
     for (const [b,o,f] of [[b0,-.62,3],[b0+lb,.62,2]]) { desk(a0+la/2, b, la, .6); for (let i = 0; i < n; i++) sit(a0+(i+.5)*p, b+o, f); }
     for (const [a,o,f] of (k === 3 ? [[a0,-.62,1],[a0+la,.62,0]] : [[a0+la,.62,0]])) { desk(a, W/2, .6, lb+.6); for (let i = 0; i < m; i++) sit(a+o, b0+(i+.5)*pb, f); } }
   return { L, W, ch, tb };
 }
+/* 大家面向哪一邊（布幕在哪面牆）：依官網「會議室尺寸圖」和各間配置圖的布幕、門的位置。d 下（經貿二路）、r 右、l 左 */
+const FACE = { '401':['r','右邊（402a 那面牆）'], '500':['l','左邊'], '402ab':['l','左邊（401 那面牆）'], '402bc':['r','右邊（403 那面牆）'], '504ab':['l','左邊'], '504bc':['r','右邊（505a 那面牆）'], '505ab':['l','左邊（504c 那面牆）'], '505bc':['r','右邊（506 那面牆）'] }, face = k => FACE[k] || ['d','下面（經貿二路那側）'];
+const siteUrl = k => 'https://www.tainex.com.tw/venue/room-info/1/' + k[0]; // 官網 4 樓／5 樓會議室頁
 const load3 = () => import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js');
 const layKey = ids => { const k = ids.length > 1 ? ids[0].slice(0,3) + ids.map(x => x.slice(3)).join('') : ids[0]; return LAY[k] ? k : ''; };
 const layImg = k => /abc$/.test(k) ? '' : 'https://www.tainex.com.tw/assets/img/legacy/room_info/'+k+'.jpg'; // 官網配置圖；全室官網沒有放圖
@@ -704,8 +708,8 @@ const D3 = (() => {
   function seats(){
     if (SEAT) { SEAT.parent && SEAT.parent.remove(SEAT); SEAT.traverse(o => { o.geometry && o.geometry.dispose(); }); SEAT = null; }
     if (!ready) return; if (!sel || !LAY[sel]) { Tip.unpin(); return; } Tip.pin(sel, box); const u = un(sel), [l,r,t,b] = tf(u.floor, POS[sel]), sx = cur.sx;
-    const x0 = X(l)*sx, x1 = X(r)*sx, z0 = Z(t), z1 = Z(b), W = x1-x0, D = z1-z0, alongX = W >= D, La = alongX ? W : D, Lb = alongX ? D : W;
-    const P = layout(sel, layK), ma = La/P.L, mb = Lb/P.W, at = (a,c) => alongX ? [x0 + a*ma, z0 + c*mb] : [x0 + c*mb, z0 + a*ma], g = new T.Group(); g.userData.sx = sx;
+    const x0 = X(l)*sx, x1 = X(r)*sx, z0 = Z(t), z1 = Z(b), W = x1-x0, D = z1-z0, dir = face(sel)[0], alongX = dir !== 'd', La = alongX ? W : D, Lb = alongX ? D : W;
+    const P = layout(sel, layK), ma = La/P.L, mb = Lb/P.W, at = (a,c) => dir === 'r' ? [x1 - a*ma, z1 - c*mb] : dir === 'l' ? [x0 + a*ma, z0 + c*mb] : [x0 + c*mb, z1 - a*ma], g = new T.Group(); g.userData.sx = sx;
     const sc = Math.max(.28, Math.min(.9, (layK ? .7 : .6)*Math.min(ma, mb)/.17));
     const bodyG = new T.CylinderGeometry(.055*sc,.07*sc,.2*sc,8); bodyG.translate(0,.1*sc,0); const headG = new T.SphereGeometry(.055*sc,10,8); headG.translate(0,.26*sc,0);
     const tones = [0x2f4f6f,0x3b3b3b,0x6b2737,0x1f5f5b,0x8a6a3a,0x4a3f6b,0x22577a,0x7a7f86], bodies = new T.InstancedMesh(bodyG, new T.MeshStandardMaterial({ roughness:.7 }), P.ch.length), heads = new T.InstancedMesh(headG, new T.MeshStandardMaterial({ color:0xf1c9a5, roughness:.6 }), P.ch.length), dm = new T.Object3D(), cl = new T.Color();
@@ -895,12 +899,12 @@ const Tip = (() => {
   function show(k, tip, rect){ if (pinned()) return; unpin(); clearTimeout(out); const id = k+'|'+tip; if (id === want) return; want = id; clearTimeout(tm); if (id === key) return; tm = setTimeout(() => { key = id; open(k, tip, rect); }, 220); }
   async function open(k, tip, rect){
     const src = layImg(k), id = key, nm = /[a-c]{2,}$/.test(k) ? k.slice(0,3) + (k.endsWith('abc') ? ' 全室' : k[3]+'+'+k[4]) : k, P = PLANS[k];
-    el.innerHTML = (pinK ? '<button id="lpx">✕ 關閉</button>' : '') + `<b class="h">${nm} 可以怎麼排</b><span class="t">${esc(tip)}</span>` + (P ? `<div id="lpbig"><div class="load">3D 圖載入中…</div><div class="cap"></div></div>` : '<div class="w" style="margin:6px 0">官網沒有全室的配置圖，只有人數。</div>') +
-      `<div id="lpth">${LAYN.map((n,i) => `<button data-k="${i}">${n}<b>${LAY[k][i]} 人</b></button>`).join('')}${P && src ? `<button data-k="5"><img src="${src}" alt="" referrerpolicy="no-referrer">官網<b>平面圖</b></button>` : ''}</div>` + (P ? '<div class="w" style="margin-top:6px">滑鼠移到（或點）下面哪一種，就直接排給你看；按住上面的圖左右拖可以轉。</div>' : '');
+    el.innerHTML = (pinK ? '<button id="lpx">✕ 關閉</button>' : '') + `<b class="h">${nm} 可以怎麼排</b><span class="t">${esc(tip)}</span>${P ? `<div class="f">大家面向：<b>${face(k)[1]}</b></div>` : ''}` + (P ? `<div id="lpbig"><div class="load">3D 圖載入中…</div><div class="cap"></div></div>` : '<div class="w" style="margin:6px 0">官網沒有全室的配置圖，只有人數。</div>') +
+      `<div id="lpth">${LAYN.map((n,i) => `<button data-k="${i}">${n}<b>${LAY[k][i]} 人</b></button>`).join('')}${P && src ? `<button data-k="5"><img src="${src}" alt="" referrerpolicy="no-referrer">官網平面圖<b>點我開官網 ↗</b></button>` : ''}</div>` + (P ? '<div class="w" style="margin-top:6px">滑鼠移到（或點）下面哪一種，就直接排給你看；按住上面的圖左右拖可以轉。</div>' : '');
     el.style.display = 'block'; if (pinK) $('lpx').onclick = () => D3.close(); else place(rect); if (!P) return; const big = $('lpbig'), cap = big.querySelector('.cap'); let cur = -1, ok3 = true;
-    const go = (i, pop) => { if (i === cur) return; cur = i; if (i < 5) { lastK = i; if (pinK) D3.setLay(i); } el.querySelectorAll('#lpth button').forEach(b => b.classList.toggle('on', +b.dataset.k === i)); big.querySelector('img')?.remove(); cap.innerHTML = i < 5 ? `${LAYN[i]}<b>${LAY[k][i]}</b>人` : '官網平面圖';
+    const go = (i, pop) => { if (i === cur) return; cur = i; if (i < 5) { lastK = i; if (pinK) D3.setLay(i); } el.querySelectorAll('#lpth button').forEach(b => b.classList.toggle('on', +b.dataset.k === i)); big.querySelector('img')?.remove(); cap.innerHTML = i < 5 ? `${LAYN[i]}<b>${LAY[k][i]}</b>人` : '官網平面圖（點一下開官網 ↗）'; big.classList.toggle('site', i === 5);
       if (i === 5 || !ok3) { if (src) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = src; big.append(im); } } else Room3.show(k, i, big, pop); };
-    el.querySelector('#lpth').onpointerover = e => { const b = e.target.closest('button'); if (b && ready) go(+b.dataset.k, true); }; el.querySelector('#lpth').onclick = el.querySelector('#lpth').onpointerover;
+    el.querySelector('#lpth').onpointerover = e => { const b = e.target.closest('button'); if (b && ready) go(+b.dataset.k, true); }; const site = () => window.open(siteUrl(k), '_blank', 'noopener'); el.querySelector('#lpth').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.k === '5') site(); else if (b && ready) go(+b.dataset.k, true); }; big.onclick = () => { if (cur === 5) site(); };
     let ready = false, x0 = null; big.onpointerdown = e => { x0 = e.clientX; big.setPointerCapture(e.pointerId); }; big.onpointermove = e => { if (x0 === null || cur > 4 || !ok3) return; Room3.turn(e.clientX-x0, big); x0 = e.clientX; }; big.onpointerup = big.onpointercancel = () => x0 = null;
     try { await Room3.init(); if (key !== id) return; LAYN.forEach((_,i) => el.querySelector(`#lpth [data-k="${i}"]`).prepend(Room3.thumb(k, i))); big.prepend(Room3.el()); big.querySelector('.load').remove(); if (rect) place(rect); }
     catch (e) { console.error(e); if (key !== id) return; ok3 = false; big.querySelector('.load').textContent = '這台裝置開不了 3D 圖'; }
