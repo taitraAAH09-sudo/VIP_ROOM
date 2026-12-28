@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V39</title>
+<title>會議室租借一覽表 V40</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -196,7 +196,7 @@
 </nav>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V39</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V40</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -887,8 +887,7 @@ function takenBy(u){ // 這個日期＋時段下，這間被誰佔了
   const c = findClash(B, { ...F, units:[u] }, editId); return c && c.b.org;
 }
 function drawForm(){
-  if (F.time && !timeOf(F)) { F.time = ''; $('b-time').value = ''; toast('時段跟時間對不起來，時間先清掉，請重打'); }
-  $('b-time-s').textContent = $('b-time').classList.contains('bad') ? '看不懂，請打成 1400-1530（24 小時制）' : F.time ? '→ ' + slotZh(timeSlots(F.time)) + ' ' + F.time : '';
+  timeHint();
   const multi = !!F.start && !!F.end && F.start < F.end; if (!multi && (F.pm1 || F.am2)) { F.slots = F.pm1 ? ['pm'] : ['am']; F.pm1 = F.am2 = false; }
   const eg = edge(F), full = SK.every(k => F.slots.includes(k)); $('b-edge').style.display = multi ? '' : 'none';
   if (multi) { const c = (k,v,on,t) => `<button class="chip ${on?'on':''}" data-e="${k}" data-v="${v}">${t}</button>`; $('b-edges').innerHTML = `<b style="min-width:9.5em">第一天 ${zh(F.start)}</b>` + c('pm1','',full && !F.pm1,'上午開始') + c('pm1','1',full && F.pm1,'下午開始') + `<i style="flex-basis:100%;height:0"></i><b style="min-width:9.5em">最後一天 ${zh(F.end)}</b>` + c('am2','1',full && F.am2,'上午結束') + c('am2','',full && !F.am2,'下午結束'); $('b-when').textContent = F.slots.length ? '會登記：' + whenZh(F) : ''; }
@@ -904,9 +903,12 @@ function drawForm(){
   document.querySelectorAll('#b-pay .chip').forEach(b => b.classList.toggle('on', b.dataset.pay === F.pay));
   $('b-uw').style.display = F.status === 'hold' ? '' : 'none'; $('b-ex').style.display = EX ? '' : 'none'; $('b-exa').style.display = EX && (exFirst() < EX.start || exLast() > exEnd()) ? '' : 'none'; $('b-org').placeholder = F.status === 'sold' ? '不知道是誰租的可以不填' : '例如：台灣電腦公會';
 }
-$('b-time').oninput = () => { const t = parseTime($('b-time').value), done = !!t && t.includes(' - ');
-  F.time = t || ''; $('b-time').classList.remove('bad'); if (done) { F.slots = timeSlots(t); F.pm1 = F.am2 = false; } drawForm(); };
-$('b-time').onchange = () => { const v = $('b-time').value, t = parseTime(v); $('b-time').classList.toggle('bad', t === null); if (t) { F.time = $('b-time').value = t; if (!F.slots.length || !timeOf(F)) F.slots = timeSlots(t); } drawForm(); };
+/* 打字途中絕對不動格子裡的字，只幫忙選時段；離開格子才整理成 14:00 - 15:30。
+   離開時不重畫下面的按鈕，不然打完馬上按房間，第一下會沒反應 */
+const timeHint = () => { $('b-time-s').textContent = $('b-time').classList.contains('bad') ? '看不懂，請打成 1400-1530（24 小時制）' : F.time ? '→ ' + slotZh(timeSlots(F.time)) + ' ' + F.time : ''; };
+$('b-time').oninput = () => { const t = parseTime($('b-time').value);
+  F.time = t || ''; $('b-time').classList.remove('bad'); if (t) { F.slots = timeSlots(t); F.pm1 = F.am2 = false; } drawForm(); };
+$('b-time').onchange = () => { const t = parseTime($('b-time').value); $('b-time').classList.toggle('bad', t === null); if (t) $('b-time').value = t; timeHint(); };
 $('b-slots').onclick = e => { const s = e.target.dataset.slot; if (!s) return; if (edge(F)) { F.pm1 = F.am2 = false; F.slots = s === 'all' ? [...SK] : [s]; drawForm(); return; } F.pm1 = F.am2 = false;
   F.slots = s === 'all' ? (SK.every(k => F.slots.includes(k)) ? [] : [...SK]) : SK.filter(k => k===s ? !F.slots.includes(k) : F.slots.includes(k)); drawForm(); };
 $('b-rooms').onclick = e => {
@@ -917,6 +919,8 @@ $('b-rooms').onclick = e => {
 };
 $('b-st').onclick = e => { const s = e.target.dataset.st; if (!s) return; F.status = s; if (s==='hold' && !$('b-until').value) $('b-until').value = addDays(todayIso(),7); drawForm(); };
 $('b-edges').onclick = e => { const { e:k, v } = e.target.dataset; if (!k) return; F.slots = [...SK]; F[k] = !!v; drawForm(); };
+/* 時間打好了，又自己按別的時段：時段照按的，對不上的時間清掉 */
+for (const id of ['b-slots','b-edges']) $(id).addEventListener('click', () => { if (F.time && F.slots.length && !timeOf(F)) { F.time = ''; $('b-time').value = ''; drawForm(); toast('時段改了，原本的時間先清掉'); } });
 $('b-pay').onclick = e => { const p = e.target.dataset.pay; if (!p) return; F.pay = F.pay === p ? '' : p; drawForm(); }; // 再按一次就取消
 $('b-s').onchange = () => { if (!okDate($('b-s').value)) return; F.start = $('b-s').value; if (F.start && (!$('b-e').value || $('b-e').value < F.start)) $('b-e').value = F.start; F.end = $('b-e').value; drawForm(); };
 $('b-e').onchange = () => { if (!okDate($('b-e').value)) return; F.end = $('b-e').value; drawForm(); };
@@ -939,7 +943,7 @@ const clean = b => ({ org:b.org, start:b.start, end:b.end, units:UNITS.map(u=>u.
 async function run(btn, fn){ if (busy) return; busy = true; btn.disabled = true; try { await fn(); } catch (e) { $('b-err').textContent = '✗ ' + e.message; } busy = false; btn.disabled = false; }
 $('b-ok').onclick = () => {
   F.org = $('b-org').value.trim() || (F.status === 'sold' ? '售完' : ''); F.note = $('b-note').value.trim(); F.memo = $('b-memo').value.trim(); F.contact = $('b-ct').value.trim(); F.until = $('b-until').value; F.start = $('b-s').value; F.end = $('b-e').value;
-  const tm = parseTime($('b-time').value); const bad = tm === null ? '時間看不懂，請打成 1400-1530（24 小時制）' : document.querySelector('#m-book .di>input.bad') && (F.status === 'hold' || !document.querySelector('[data-for="b-until"]').classList.contains('bad')) ? '有日期打錯了（紅色那格），請打成 20270414 這樣' : !F.org ? '請填租借單位' : !F.start || !F.end ? '請選日期' : !okDate(F.start) || !okDate(F.end) ? '年份不對，請檢查日期' : F.end < F.start ? '結束日期不能比開始早' : dayDiff(F.start,F.end) > 365 ? '日期太長，請確認年份' : !F.slots.length ? '請選時段' : !F.units.length ? '請選要租哪一間' : F.status==='hold' && !F.until ? '請選保留到哪一天' : '';
+  const tm = parseTime($('b-time').value); const bad = tm === null ? '時間看不懂，請打成 1400-1530（24 小時制）' : F.time && F.slots.length && !timeOf(F) ? '時間跟時段對不起來，請再看一下' : document.querySelector('#m-book .di>input.bad') && (F.status === 'hold' || !document.querySelector('[data-for="b-until"]').classList.contains('bad')) ? '有日期打錯了（紅色那格），請打成 20270414 這樣' : !F.org ? '請填租借單位' : !F.start || !F.end ? '請選日期' : !okDate(F.start) || !okDate(F.end) ? '年份不對，請檢查日期' : F.end < F.start ? '結束日期不能比開始早' : dayDiff(F.start,F.end) > 365 ? '日期太長，請確認年份' : !F.slots.length ? '請選時段' : !F.units.length ? '請選要租哪一間' : F.status==='hold' && !F.until ? '請選保留到哪一天' : '';
   if (bad) { $('b-err').textContent = bad; return; }
   run($('b-ok'), async () => { await commit(editId || push(BOOKS).key, clean(F)); $('m-book').classList.remove('show'); toast('✓ 已儲存'); });
 };
