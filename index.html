@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V28</title>
+<title>會議室租借一覽表 V29</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -175,7 +175,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V28</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V29</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -280,7 +280,7 @@ const UNITS_1 = [
 ].map(([id,floor,ping]) => ({id,floor,grp:id,ping,kind:'multi'}))).concat([
   /* 貴賓室：[名稱, 樓層, 坪數, 平面圖編號, 圖上短名] */
   ['第1貴賓室','1F',14.3,'133','貴賓1'],['第2貴賓室','1F',14.1,'155','貴賓2'],['第5貴賓室','1F',23.7,'141','貴賓5'],
-  ['第3貴賓室','4F',14.2,'437','貴賓3'],['第4貴賓室','4F',14,'407','貴賓4'],['貴賓簡報室','4F',56.9,'405','簡報室'],['新聞中心','4F',52.6,'','新聞中心']
+  ['第3貴賓室','4F',14.2,'437','貴賓3'],['第4貴賓室','4F',14,'407','貴賓4'],['貴賓簡報室','4F',56.9,'405','簡報室'],['新聞中心','4F',52.6,'','新聞中心'],['TAITRA Lounge','4F',60.49,'','Lounge'] /* 200 平方公尺 */
 ].map(([id,floor,ping,no,sn]) => ({id,floor,grp:id,ping,no,sn,kind:'vip'})));
 const UNITS_2 = [
   ['401','4F','401',80,48],['601','6F','601',64,36],['602','6F','602',70,28],['603','6F','603',50,24],['701a','7F','701',500,240],['701b','7F','701',500,240],['701c','7F','701',500,240],['701d','7F','701',500,240],['701e','7F','701',240,126],['701f','7F','701',240,126],['701g','7F','701',240,126],['701h','7F','701',240,126],
@@ -334,7 +334,8 @@ const layKey = ids => { const k = ids.length > 1 ? ids[0].slice(0,3) + ids.map(x
 const layImg = k => /abc$/.test(k) ? '' : 'https://www.tainex.com.tw/assets/img/legacy/room_info/'+k+'.jpg'; // 官網配置圖；全室官網沒有放圖
 const KINDS = [['room','會議室'],['multi','多功能場地'],['vip','貴賓室']];
 const mu = u => ({ room:'', multi:'mu', vip:'mu vi' })[u.kind];
-const sizeZh = u => u.ping ? '約 '+Math.round(u.ping)+' 坪' : '坐滿 '+u.th+' 人';
+const sizeS = u => u.ping ? Math.round(u.ping)+'坪' : u.th ? u.th+'人' : '';
+const sizeZh = u => !u.ping && !u.th ? '坪數還沒填' : u.ping ? '約 '+Math.round(u.ping)+' 坪' : '坐滿 '+u.th+' 人';
 const COMBO_1 = { // 打通後的人數
   '402ab':[234,108],'402bc':[234,108],'402abc':[396,168],'504ab':[336,144],'504bc':[312,128],'504abc':[504,224],
   '505ab':[336,144],'505bc':[312,128],'505abc':[504,224]
@@ -376,7 +377,7 @@ function groupUnits(units){ // 依大房分組，並算出名稱與人數
   return out.map(({g,us}) => {
     const L = us.map(u => u.id.slice(3)).join(''), c = COMBO[g+L];
     const name = us.length === 1 ? us[0].id : us.length === inGrp(g).length ? g + ' 全室' : g + L.split('').join('+');
-    return { name, cap: us.length === 1 ? (us[0].ping ? null : [us[0].th, us[0].cl]) : c, ping: us[0].ping };
+    return { name, cap: us.length === 1 ? (!us[0].th ? null : [us[0].th, us[0].cl]) : c, ping: us[0].ping };
   });
 }
 const unitsZh = u => groupUnits(u).map(x => x.name).join('、');
@@ -447,7 +448,7 @@ function render(){
   ({ week:renderWeek, plan:renderPlan })[view]();
 }
 const freeCount = (ix,d,s,k) => UNITS.filter(u => u.kind === k && !ix.has(d+'|'+s+'|'+u.id)).length;
-const rmTh = u => `<th class="rm ${inGrp(u.grp).length>1?'split':''} ${mu(u)} ${SO.has(u.id)?'so':''}" scope="row" data-loc="${u.id}" tabindex="0" ${LAY[u.id] ? `data-r="${u.id}" data-tip="點一下看 3D 座位"` : `title="看 ${u.id} 在哪裡"`}><span>${u.id}</span>${SO.has(u.id) ? '<small class="so">售完</small>' : `<small>${u.ping ? Math.round(u.ping)+'坪' : u.th+'人'}</small>`}</th>`;
+const rmTh = u => `<th class="rm ${inGrp(u.grp).length>1?'split':''} ${mu(u)} ${SO.has(u.id)?'so':''}" scope="row" data-loc="${u.id}" tabindex="0" ${LAY[u.id] ? `data-r="${u.id}" data-tip="點一下看 3D 座位"` : `title="看 ${u.id} 在哪裡"`}><span>${u.id}</span>${SO.has(u.id) ? '<small class="so">售完</small>' : sizeS(u) ? `<small>${sizeS(u)}</small>` : ''}</th>`;
 const newSec = r => !r || UNITS[r-1].kind !== UNITS[r].kind, newFl = r => newSec(r) || UNITS[r-1].floor !== UNITS[r].floor, kindZh = k => KINDS.find(x => x[0] === k)[1];
 
 function renderWeek(){
@@ -490,7 +491,7 @@ const TF_1 = { '1F':[1.127,-112,1.127,9], '4F':[1,0,1,0], '5F':[1,0,1,31] };
 const POS_1 = {
   '107':[630,658,413,447],'129':[173,209,230,286],'134':[383,428,219,265],'135':[428,450,219,265],'145':[867,926,237,286],'152':[1106,1147,219,263],'153':[1147,1172,219,263],
   '401':[867,1006,393,535],'402a':[1006,1071,430,535],'402b':[1071,1139,430,535],'402c':[1139,1210,430,535],'403':[1210,1276,430,535],'404':[1276,1346,430,535],
-  '第1貴賓室':[296,329,218,286],'第2貴賓室':[1199,1234,218,286],'第5貴賓室':[571,629,218,286],'第3貴賓室':[628,666,257,331],'第4貴賓室':[797,831,461,535],'貴賓簡報室':[524,626,428,535],'新聞中心':[456,523,428,535],
+  '第1貴賓室':[296,329,218,286],'第2貴賓室':[1199,1234,218,286],'第5貴賓室':[571,629,218,286],'第3貴賓室':[628,666,257,331],'第4貴賓室':[797,831,461,535],'貴賓簡報室':[524,626,428,535],'新聞中心':[456,523,428,535],'TAITRA Lounge':[1352,1438,362,464],
   '406':[627,666,461,535],'429':[320,394,268,331],'434':[530,563,271,331],'435':[563,597,271,331],'439':[797,834,279,331],'441':[865,908,271,331],'442':[909,932,303,331],'449/450':[1137,1211,257,331],
   '500':[250,393,237,300],'501':[457,531,398,507],'502':[531,594,398,507],'503':[594,668,398,507],
   '504a':[800,874,362,507],'504b':[874,943,362,507],'504c':[943,1006,362,507],'505a':[1006,1079,362,507],'505b':[1079,1147,362,507],'505c':[1147,1215,362,507],'506':[1215,1283,362,507],'507':[1283,1357,362,507],
@@ -509,6 +510,7 @@ const WAY_1 = { // [名稱, x, y]
   '5F':[['電梯',513,262],['電梯',955,262],['電扶梯',462,384],['挑空',734,440]]
 };
 const WHERE_1 = {
+  'TAITRA Lounge':'最右邊，404 再過去，靠右側洗手間',
   '新聞中心':'靠經貿二路，左邊電扶梯前面，貴賓簡報室左邊',  '第1貴賓室':'I 區入口左邊','第2貴賓室':'K 區入口再往右，洗手間旁','第5貴賓室':'左邊電梯的右邊，J 區入口左邊','第3貴賓室':'M 區入口左邊','第4貴賓室':'靠經貿二路，M 區入口對面，401 左邊','貴賓簡報室':'靠經貿二路，新聞中心和 406 中間',
   '107':'正門進來的左手邊','129':'最左邊，洗手間旁','134':'I 區入口右邊，I 區辦公室','135':'134 右邊隔壁，平面圖上是儲藏室','145':'J 區入口和右邊電梯之間','152':'K 區入口右邊，K 區辦公室','153':'152 右邊隔壁，平面圖上是儲藏室',
   '401':'靠經貿二路，在 M 區和 N 區入口之間','402a':'靠經貿二路，接近 N 區入口','402b':'N 區入口正對面','402c':'N 區入口對面偏右','403':'靠經貿二路，N 區入口再往右','404':'靠經貿二路，最右邊',
@@ -584,7 +586,7 @@ function renderPlan(){
 const D3 = (() => {
   const X = N2 ? p => (p-731)/74*.8 : p => (p-731)/74, Z = N2 ? p => (p-390)/74*2.35 : p => (p-430)/74*1.25, GAP = N2 ? (innerWidth < 700 ? 14 : 12) : (innerWidth < 700 ? 10.5 : 8.4), /* 南二館接近正方形，前後拉深一點 */ Y = f => FLOORS.length - 1 - FLOORS.indexOf(f) ? GAP*(FLOORS.length-1-FLOORS.indexOf(f)) : 0; // GAP＝樓層間距
   const PCOL = { taitra:0x123f94, ext:0xf08a24 }, COL = { free:0x46b877, mfree:0x4a9fe3, vfree:0xf08c74, sold:0x9b9b97, ok:0x24405f, hold:0xf0b83c };
-  const LV = N2 ? { '602':1, '702b':1, '703b':1 } : { '135':1, '153':1, '435':1, '442':1, '502':1 }; // 太窄的房間，標籤抬高錯開
+  const LV = N2 ? { '602':1, '702b':1, '703b':1 } : { '135':1, '153':1, '435':1, '442':1, '502':1, 'TAITRA Lounge':1 }; // 太窄的房間，標籤抬高錯開
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches, un = id => UNITS.find(u => u.id === id);
   const host = document.createElement('div'); host.id = 'd3';
   host.innerHTML = `<div class="d3top"><div id="d3pick"><input id="d3find" type="text" autocomplete="off" placeholder="搜尋房號、貴賓室" aria-label="搜尋房號"><div id="d3list"></div></div><div class="seg" id="d3cat">${KINDS.map(([k,n]) => `<button data-c="${k}" class="${k}">${n}</button>`).join('')}</div>
@@ -988,6 +990,8 @@ const HALLS = { '1':{ name:'南一館', U:lowFirst(UNITS_1) }, '2':{ name:'南�
 const grpName = (ids, U) => { const out = []; U.filter(u => ids.includes(u.id)).forEach(u => { const g = out.find(x => x.g === u.grp); g ? g.us.push(u) : out.push({ g:u.grp, us:[u] }); });
   return out.map(({g,us}) => us.length === 1 ? us[0].id : us.length === U.filter(u => u.grp === g).length ? g+' 全室' : g + us.map(u => u.id.slice(3)).join('+')).join('、'); };
 const NOPAY = 'E3E3E0'; // 還沒標誰付錢的顏色
+/* 檔名：展覽處會議室租借 2027.02.24-03.06 12月28日1019（最後是下載的日期時間） */
+const fileName = (a, z) => { const n = new Date(), p = x => String(x).padStart(2,'0'), f = d => d.replace(/-/g,'.'); return `展覽處會議室租借 ${a ? f(a)+'-'+(a.slice(0,4) === z.slice(0,4) ? f(z).slice(5) : f(z))+' ' : ''}${n.getMonth()+1}月${n.getDate()}日${p(n.getHours())}${p(n.getMinutes())}.xlsx`; };
 const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'; /* 這版可以上色 */ sc.onload = ok; sc.onerror = no; document.head.append(sc); });
 $('xls').onclick = async () => {
   const btn = $('xls'); btn.disabled = true; btn.textContent = '匯出中…';
@@ -1007,7 +1011,7 @@ $('xls').onclick = async () => {
       const head = ['樓層','房間','種類','大小'].concat(cols.length ? cols.map(c => c.gap ? `空 ${c.gap} 天` : zh(c.d)+' '+SLOTS.find(x => x[0] === c.sl)[1]) : ['目前沒有租借紀錄']);
       const cells = U.map(u => cols.map(c => c.gap ? null : at[c.d+'|'+c.sl+'|'+u.id] || null));
       const stTx = b => b.org + (b.status==='hold' ? '（保留）' : b.status==='sold' && b.org !== '售完' ? '（售完）' : ''), wide = t => [...t].reduce((n,c) => n + (c.charCodeAt(0) > 255 ? 2 : 1), 0), ln = b => Math.ceil(wide(stTx(b))/21) + (b.contact ? Math.ceil(wide(b.contact)/21) : 0);
-      const rows = U.map((u,r) => [u.floor, u.id, kindZh(u.kind), u.ping ? Math.round(u.ping)+'坪' : u.th+'人'].concat(cols.length ? cells[r].map(b => b ? stTx(b) + (b.contact ? '\n'+b.contact : '') : '') : ['']));
+      const rows = U.map((u,r) => [u.floor, u.id, kindZh(u.kind), sizeS(u)].concat(cols.length ? cells[r].map(b => b ? stTx(b) + (b.contact ? '\n'+b.contact : '') : '') : ['']));
       const ws = XLSX.utils.aoa_to_sheet([['顏色說明', PAY.taitra[0], PAY.ext[0], '還沒標'], head].concat(rows)); ws['!cols'] = [{wch:10},{wch:14},{wch:14},{wch:10}].concat(head.slice(4).map((_,i) => ({wch: cols[i]?.gap ? 6 : cols.length ? 22 : 24}))); ws['!merges'] = []; ws['!rows'] = [{hpt:20},{hpt:22}].concat(cells.map(row => ({ hpt:Math.max(24, 17*Math.max(...row.map((b,c) => !b ? 1 : row[c-1] === b || row[c+1] === b ? (b.contact ? 2 : 1) : ln(b))) + 4) })));
       const A = (r,c) => XLSX.utils.encode_cell({ r, c });
       ['FFFFFF', PAY.taitra[1], PAY.ext[1], NOPAY].forEach((rgb,c) => paint(ws[A(0,c)], rgb));
@@ -1038,7 +1042,7 @@ $('xls').onclick = async () => {
     const ws2 = XLSX.utils.json_to_sheet(list.length ? list : [{ 館別:'', 單位:'（沒有租借紀錄）' }]); ws2['!cols'] = [{wch:8},{wch:8},{wch:22},{wch:18},{wch:20},{wch:11},{wch:11},{wch:12},{wch:8},{wch:14},{wch:11},{wch:24}];
     list.forEach((o,i) => ['C','J'].forEach(c => paint(ws2[c+(i+2)], Object.values(PAY).find(p => p[0] === o.誰付錢)?.[1] || NOPAY)));
     XLSX.utils.book_append_sheet(wb, ws2, '全部租借清單');
-    XLSX.writeFile(wb, first ? `會議室租借_${first}_到_${last}.xlsx` : '會議室租借.xlsx'); toast('✓ 已匯出 Excel（南一、南二都在裡面）');
+    XLSX.writeFile(wb, fileName(first, last)); toast('✓ 已匯出 Excel（南一、南二都在裡面）');
   } catch (e) { console.error(e); toast('匯出失敗：' + (e.message || '請確認網路')); }
   btn.disabled = false; btn.textContent = '⬇ 匯出 Excel';
 };
