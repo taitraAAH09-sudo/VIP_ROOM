@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V21</title>
+<title>會議室租借一覽表 V22</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -61,6 +61,11 @@
   .bk small{ font-weight:500; font-size:11.5px; opacity:.9; }
   .bk.ok{ background:var(--navy); color:#fff; }
   .bk.hold{ background:repeating-linear-gradient(45deg,var(--hold) 0 6px,var(--hold2) 6px 12px); color:var(--hold-ink); }
+  .bk em,.rmx em{ font-style:normal; font-size:11px; font-weight:800; line-height:1.3; } .bk:not(.ok) em,.rmx.hold em{ border-radius:4px; padding:1px 6px; color:#fff; margin-top:1px; }
+  .c-taitra,.bk.p-taitra,.rmx.p-taitra,.pin.p-taitra:not(.sel),.bk:not(.ok) em.taitra,.rmx.hold em.taitra{ background:#1b63b5 !important; color:#fff !important; } .c-ext,.bk.p-ext,.rmx.p-ext,.pin.p-ext:not(.sel),.bk:not(.ok) em.ext,.rmx.hold em.ext{ background:#cc5f00 !important; color:#fff !important; }
+  #laypop{ position:fixed; z-index:40; display:none; width:min(540px,calc(100vw - 24px)); background:#fff; border:2px solid var(--navy); border-radius:10px; padding:10px 12px; box-shadow:0 12px 36px rgba(0,0,0,.4); pointer-events:none; color:var(--ink); }
+  #laypop b.h{ font-size:18px; color:var(--navy); margin-right:8px; } #laypop .t{ font-size:13px; color:var(--navy2); } #laypop .n{ display:flex; flex-wrap:wrap; gap:5px; margin:7px 0; } #laypop .n span{ background:#efe9dc; border-radius:5px; padding:3px 8px; font-size:13px; font-weight:700; } #laypop .n b{ color:var(--danger); }
+  #laypop img{ display:block; margin:0 auto; max-width:100%; height:min(500px,calc(100vh - 150px)); object-fit:contain; } #laypop .w{ font-size:12.5px; color:var(--navy2); }
   .bk.late{ outline:2px solid var(--danger); outline-offset:-2px; }
 
   .g tr.sec td,.g tr.sec th{ font-weight:800; font-size:12.5px; padding:7px 2px; text-align:center; color:#fff; border-right-color:rgba(255,255,255,.3); }
@@ -161,7 +166,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V21</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V22</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -185,7 +190,7 @@
     <div class="seg" id="slotseg" style="width:auto"></div>
   </div>
   <div class="legend">
-    <span><i class="c-free"></i>會議室 空</span><span><i class="c-mfree"></i>多功能場地 空</span><span><i class="c-vfree"></i>貴賓室 空</span><span><i class="c-hold"></i>保留中</span><span><i class="c-ok"></i>已確定</span><span><i class="c-sold"></i>售完</span>
+    <span><i class="c-free"></i>會議室 空</span><span><i class="c-mfree"></i>多功能場地 空</span><span><i class="c-vfree"></i>貴賓室 空</span><span><i class="c-hold"></i>保留中</span><span><i class="c-taitra"></i>貿協付錢</span><span><i class="c-ext"></i>外部單位付錢</span><span><i class="c-ok"></i>還沒標誰付</span><span><i class="c-sold"></i>售完</span>
     <span id="tip"></span>
   </div>
   <div id="view"></div>
@@ -232,7 +237,7 @@
   <div class="err" id="pw-err"></div>
   <div class="act" style="justify-content:center"><button class="btn" id="pw-x">取消</button><button class="btn pri" id="pw-ok">確認</button></div>
 </div></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div><div id="laypop"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -284,6 +289,10 @@ const LAY = N2 ? {} : {
   '500':[140,116,72,52,46],'501':[105,84,56,36,30],'502':[95,68,34,32,26],'503':[110,84,56,36,30],
   '504a':[165,120,80,44,38],'504b':[150,120,80,44,38],'504c':[150,120,80,44,38],'505a':[165,120,80,44,38],'505b':[150,120,80,44,38],'505c':[150,120,80,44,38],'506':[165,120,80,44,38],'507':[165,120,80,44,38]
 };
+/* 打通後的排法人數（同上） */
+if (!N2) Object.assign(LAY, { '402ab':[234,144,108,56,42],'402bc':[234,144,108,56,42],'402abc':[396,224,168,80,62],'504ab':[336,216,144,64,48],'504bc':[312,216,128,64,48],'504abc':[504,360,224,84,68],'505ab':[336,216,144,64,48],'505bc':[312,216,128,64,48],'505abc':[504,360,224,84,68] });
+const layKey = ids => { const k = ids.length > 1 ? ids[0].slice(0,3) + ids.map(x => x.slice(3)).join('') : ids[0]; return LAY[k] ? k : ''; };
+const layImg = k => /abc$/.test(k) ? '' : 'https://www.tainex.com.tw/assets/img/legacy/room_info/'+k+'.jpg'; // 官網配置圖；全室官網沒有放圖
 const KINDS = [['room','會議室'],['multi','多功能場地'],['vip','貴賓室']];
 const mu = u => ({ room:'', multi:'mu', vip:'mu vi' })[u.kind];
 const sizeZh = u => u.ping ? '約 '+Math.round(u.ping)+' 坪' : '坐滿 '+u.th+' 人';
@@ -318,7 +327,7 @@ const zh = s => md(s) + '(' + '日一二三四五六'[wd(s)] + ')';
 const slotZh = a => SLOTS.every(s => a.includes(s[0])) ? '全天' : SLOTS.filter(s => a.includes(s[0])).map(s => s[1]).join('、');
 const rangeZh = b => b.start === b.end ? zh(b.start) : zh(b.start) + '–' + zh(b.end);
 const stZh = b => b.status === 'hold' ? '（保留中）' : b.status === 'sold' ? (b.org === '售完' ? '' : '（售完）') : '（已確定）';
-const PAY = { taitra:['貿協付錢','BCD9F5'], ext:['外部單位付錢','FAC898'] }, payZh = b => PAY[b.pay]?.[0] || ''; // 誰付錢：[名稱, Excel 色塊]
+const PAY = { taitra:['貿協付錢','BCD9F5'], ext:['外部單位付錢','FAC898'] }, payZh = b => PAY[b.pay]?.[0] || '', payC = b => b && b.status === 'ok' && PAY[b.pay] ? 'p-'+b.pay : '', payTag = b => PAY[b.pay] ? `<em class="${b.pay}">${b.pay === 'ext' ? '外部付' : '貿協付'}</em>` : ''; // 誰付錢：[名稱, Excel 色塊]
 const isLate = b => b.status === 'hold' && b.until && b.until < todayIso();
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',3000); }
 function groupUnits(units){ // 依大房分組，並算出名稱與人數
@@ -384,6 +393,7 @@ const fit = () => phone.matches ? 1 : Math.max(2, Math.min(7, Math.floor((docume
 let ndays = (() => { try { return Math.min(45, Math.max(0, parseInt(localStorage.getItem('mrDays')) || 0)); } catch(_) { return 0; } })(); // 0＝自動（螢幕放得下幾天）
 const span = () => view === 'plan' ? 1 : (ndays || exSpan() || fit()); // 沒自己設天數：有展覽就看整段（含進出場），沒有就看螢幕放得下的
 function render(){
+  Tip.hide();
   $('view').className = '';
   { const n = ndays || exSpan() || fit(); $('v-week').textContent = n === 7 ? '一週' : n === 1 ? '一天' : n+' 天'; } if (document.activeElement !== $('ndays')) $('ndays').value = ndays || '';
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
@@ -398,7 +408,7 @@ function render(){
   ({ week:renderWeek, plan:renderPlan })[view]();
 }
 const freeCount = (ix,d,s,k) => UNITS.filter(u => u.kind === k && !ix.has(d+'|'+s+'|'+u.id)).length;
-const rmTh = u => `<th class="rm ${inGrp(u.grp).length>1?'split':''} ${mu(u)} ${SO.has(u.id)?'so':''}" scope="row" data-loc="${u.id}" tabindex="0" title="看 ${u.id} 在哪裡"><span>${u.id}</span>${SO.has(u.id) ? '<small class="so">售完</small>' : `<small>${u.ping ? Math.round(u.ping)+'坪' : u.th+'人'}</small>`}</th>`;
+const rmTh = u => `<th class="rm ${inGrp(u.grp).length>1?'split':''} ${mu(u)} ${SO.has(u.id)?'so':''}" scope="row" data-loc="${u.id}" tabindex="0" ${LAY[u.id] ? `data-r="${u.id}" data-tip="點一下看 3D 座位"` : `title="看 ${u.id} 在哪裡"`}><span>${u.id}</span>${SO.has(u.id) ? '<small class="so">售完</small>' : `<small>${u.ping ? Math.round(u.ping)+'坪' : u.th+'人'}</small>`}</th>`;
 const newSec = r => !r || UNITS[r-1].kind !== UNITS[r].kind, newFl = r => newSec(r) || UNITS[r-1].floor !== UNITS[r].floor, kindZh = k => KINDS.find(x => x[0] === k)[1];
 
 function renderWeek(){
@@ -421,8 +431,8 @@ function renderWeek(){
       const same = v => { for (let i=0;i<w;i++) if (ix.get(key(c+i,v)) !== id) return false; return true; };
       while (UNITS[r+k] && UNITS[r+k].grp === u.grp && same(UNITS[r+k])) k++;
       for (let i=0;i<k;i++) for (let j=0;j<w;j++) done.add((r+i)+','+(c+j));
-      const b = B[id], sub = [k>1 ? groupUnits(UNITS.slice(r,r+k).map(x=>x.id))[0].name : '', b.status==='hold' ? (isLate(b) ? '保留已過期' : b.until ? '保留到 '+md(b.until) : '保留中') : b.status==='sold' && b.org!=='售完' ? '售完' : '', payZh(b).replace('單位付錢','付').replace('付錢','付'), w>1 ? b.note : ''].filter(Boolean).join(' · ');
-      h += `<td class="b ${(c+w)%NS===0?'dayend':''}" colspan="${w}" rowspan="${k}" data-u="${u.id}" data-d="${d}" data-s="${s}"><div class="bk ${b.status} ${isLate(b)?'late':''}" tabindex="0" draggable="true" data-id="${esc(id)}" title="${esc(titleOf(b))}">${esc(b.org)}${sub?`<small>${esc(sub)}</small>`:''}</div></td>`;
+      const b = B[id], sub = [k>1 ? groupUnits(UNITS.slice(r,r+k).map(x=>x.id))[0].name : '', b.status==='hold' ? (isLate(b) ? '保留已過期' : b.until ? '保留到 '+md(b.until) : '保留中') : b.status==='sold' && b.org!=='售完' ? '售完' : '', w>1 ? b.note : ''].filter(Boolean).join(' · ');
+      h += `<td class="b ${(c+w)%NS===0?'dayend':''}" colspan="${w}" rowspan="${k}" data-u="${u.id}" data-d="${d}" data-s="${s}"><div class="bk ${b.status} ${payC(b)} ${isLate(b)?'late':''}" tabindex="0" draggable="true" data-id="${esc(id)}" title="${esc(titleOf(b))}">${esc(b.org)}${sub?`<small>${esc(sub)}</small>`:''}${payTag(b)}</div></td>`;
     }
     h += '</tr>';
   });
@@ -519,9 +529,9 @@ function renderPlan(){
     h = (FLAT[f]||[]).map(o => `<div class="oth" style="${css(f,o)};background:${o[5]};opacity:.7">${o[4]}</div>`).join('') + h; if (f === '1F') h += N2 ? `<div class="way" style="${css(f,[1300,1400,385,410])}">主入口 →</div>` : `<div class="way" style="${css(f,[700,800,470,495])}">↑ 正門入口</div><div class="way" style="${css(f,[1190,1290,470,495])}">往捷運站</div>`;
     for (let i=0;i<us.length;) { // 同一筆租借打通的隔間畫成一大間
       const u = us[i], id = at(u), b = B[id]; let k = 1; if (id) while (us[i+k] && us[i+k].grp === u.grp && at(us[i+k]) === id) k++;
-      const ps = us.slice(i,i+k).map(x => POS[x.id]), p = [Math.min(...ps.map(q=>q[0])), Math.max(...ps.map(q=>q[1])), Math.min(...ps.map(q=>q[2])), Math.max(...ps.map(q=>q[3]))], nm = u.sn || groupUnits(us.slice(i,i+k).map(x=>x.id))[0].name, so = b && look(u,b,from) === 'sold' && b.org !== '售完' ? '<br>售完' : '';
-      h += b ? `<div class="rmx k-${u.kind} ${mu(u)} ${look(u,b,from)}" tabindex="0" data-id="${esc(id)}" style="${css(f,p)}" title="${esc(titleOf(b))}"><b>${nm}</b><span>${esc(b.org)}${so}</span></div>`
-        : `<div class="rmx k-${u.kind} ${mu(u)} free" tabindex="0" data-u="${u.id}" data-d="${from}" data-s="${pslot}" style="${css(f,p)}" title="${u.id} 空，${sizeZh(u)}">${p[1]-p[0] < 25 ? `<b style="font-size:10px;white-space:nowrap">${nm}</b>` : `<b>${nm}</b>空`}</div>`;
+      const ps = us.slice(i,i+k).map(x => POS[x.id]), p = [Math.min(...ps.map(q=>q[0])), Math.max(...ps.map(q=>q[1])), Math.min(...ps.map(q=>q[2])), Math.max(...ps.map(q=>q[3]))], nm = u.sn || groupUnits(us.slice(i,i+k).map(x=>x.id))[0].name, rk = layKey(us.slice(i,i+k).map(x=>x.id)), tip = t => rk ? `data-r="${rk}" data-tip="${esc(t)}"` : `title="${esc(t)}"`, so = b && look(u,b,from) === 'sold' && b.org !== '售完' ? '<br>售完' : '';
+      h += b ? `<div class="rmx k-${u.kind} ${mu(u)} ${look(u,b,from)} ${payC(b)}" tabindex="0" data-id="${esc(id)}" style="${css(f,p)}" ${tip(titleOf(b))}><b>${nm}</b><span>${esc(b.org)}${so}</span>${payTag(b)}</div>`
+        : `<div class="rmx k-${u.kind} ${mu(u)} free" tabindex="0" data-u="${u.id}" data-d="${from}" data-s="${pslot}" style="${css(f,p)}" ${tip('空，'+sizeZh(u))}>${p[1]-p[0] < 25 ? `<b style="font-size:10px;white-space:nowrap">${nm}</b>` : `<b>${nm}</b>空`}</div>`;
       i += k;
     }
     const em = KINDS.filter(([k]) => us.some(u => u.kind === k)).map(([k,kn]) => `<em class="${mu({kind:k})}">${kn}${n(k) ? '還有 '+n(k)+' 間空' : '售完'}</em>`).join('');
@@ -534,7 +544,7 @@ function renderPlan(){
 /* ── 3D 位置圖 ── */
 const D3 = (() => {
   const X = N2 ? p => (p-731)/74*.8 : p => (p-731)/74, Z = N2 ? p => (p-390)/74*2.35 : p => (p-430)/74*1.25, GAP = N2 ? (innerWidth < 700 ? 14 : 12) : (innerWidth < 700 ? 10.5 : 8.4), /* 南二館接近正方形，前後拉深一點 */ Y = f => FLOORS.length - 1 - FLOORS.indexOf(f) ? GAP*(FLOORS.length-1-FLOORS.indexOf(f)) : 0; // GAP＝樓層間距
-  const COL = { free:0x46b877, mfree:0x4a9fe3, vfree:0xf08c74, sold:0x9b9b97, ok:0x24405f, hold:0xf0b83c };
+  const PCOL = { taitra:0x123f94, ext:0xf08a24 }, COL = { free:0x46b877, mfree:0x4a9fe3, vfree:0xf08c74, sold:0x9b9b97, ok:0x24405f, hold:0xf0b83c };
   const LV = N2 ? { '602':1, '702b':1, '703b':1 } : { '135':1, '153':1, '435':1, '442':1, '502':1 }; // 太窄的房間，標籤抬高錯開
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches, un = id => UNITS.find(u => u.id === id);
   const host = document.createElement('div'); host.id = 'd3';
@@ -558,7 +568,7 @@ const D3 = (() => {
       (LAY[sel] ? `<div class="lays"><span>可以這樣排（點一下看座位）：</span>${LAYN.map((n,i) => `<button class="lay ${i===layK?'on':''}" data-lay="${i}">${n}<b>${LAY[sel][i]} 人</b></button>`).join('')}<span class="lhint">再點一次這間會議室就取消</span></div>` : '');
   }
   function setCat(k){ // 亮出整個分類，其他房間變淡
-    cat = cat === k ? '' : k; sel = ''; zm = 1; py = px = 0; if (cat && only && !UNITS.some(u => u.kind === cat && u.floor === only)) only = ''; info(); aim(); paint(); go(); }
+    cat = cat === k ? '' : k; sel = ''; keepV = null; zm = 1; py = px = 0; if (cat && only && !UNITS.some(u => u.kind === cat && u.floor === only)) only = ''; info(); aim(); paint(); seats(); go(); }
   let keepV = null;
   function pick(id){ if (id && id === sel) id = ''; /* 再點一次同一間＝取消 */
     if (id && LAY[id]) { if (!keepV) keepV = { only, zm, py, px }; only = un(id).floor; zm = 2.8; py = 0; px = 0; sel = id; cat = ''; info(); aim(); paint(); seats(); go(); return; }
@@ -567,7 +577,7 @@ const D3 = (() => {
 
   async function start(){
     if (started) return; started = true;
-    try { T = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'); build(); ready = true; q('#d3msg').remove(); size(); Object.assign(cur, goal); if (!still) { cur.az = -.7; cur.d = goal.d*1.4; } t0 = performance.now(); paint(); go(); }
+    try { T = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'); build(); ready = true; q('#d3msg').remove(); size(); Object.assign(cur, goal); if (!still) { cur.az = -.7; cur.d = goal.d*1.4; } t0 = performance.now(); paint(); seats(); go(); }
     catch (e) { console.error(e); q('.d3side').remove(); q('#d3msg').textContent = '這台裝置開不了 3D 圖，請看下面的平面圖。'; box.style.height = '90px'; box.style.minHeight = '0'; }
   }
   function build(){
@@ -653,20 +663,25 @@ const D3 = (() => {
   }
   function paint(){
     if (!ready) return; for (const f of FLOORS) G[f].visible = !only || only === f;
-    UNITS.forEach(u => { const b = B[IX.get(from+'|'+pslot+'|'+u.id)], st = look(u,b,from), c = COL[st==='free' ? { room:'free', multi:'mfree', vip:'vfree' }[u.kind] : st], m = rooms[u.id].material, p = pins[u.id], on = sel === u.id;
+    UNITS.forEach(u => { const b = B[IX.get(from+'|'+pslot+'|'+u.id)], st = look(u,b,from), c = payC(b) ? PCOL[b.pay] : COL[st==='free' ? { room:'free', multi:'mfree', vip:'vfree' }[u.kind] : st], m = rooms[u.id].material, p = pins[u.id], on = sel === u.id;
       rooms[u.id].userData.c = c; m.color.set(on ? 0xffc22e : c); m.emissive.set(on ? 0xffb300 : c); m.emissiveIntensity = on ? .3 : .12; const fade = !!sel && !!LAY[sel] && !on && u.floor === un(sel).floor, dim = (!!cat && u.kind !== cat) || (on && !!LAY[u.id]) || fade; if (m.transparent !== dim) { m.transparent = dim; m.needsUpdate = true; } m.opacity = on && LAY[u.id] ? .2 : fade ? .3 : dim ? .16 : 1; m.depthWrite = !(on && LAY[u.id]); rooms[u.id].castShadow = !dim;
-      p.className = `pin ${mu(u)} ${st} ${on?'sel':''} ${cat ? (dim?'dim':'cat') : ''}`; p.innerHTML = `${on ? u.id : u.sn || u.id}<small>${b ? esc(b.org)+(st==='sold' && b.org!=='售完' ? ' 售完' : '') : '空'}</small>`; p.title = b ? titleOf(b) : u.id+' 空'; });
+      p.className = `pin ${mu(u)} ${st} ${on?'sel':''} ${cat ? (dim?'dim':'cat') : ''} ${payC(b)}`; p.innerHTML = `${on ? u.id : u.sn || u.id}<small>${b ? esc(b.org)+(st==='sold' && b.org!=='售完' ? ' 售完' : '') : '空'}</small>`; { const t = b ? titleOf(b) : '空，'+sizeZh(u); if (LAY[u.id]) { p.dataset.r = u.id; p.dataset.tip = t+'｜點一下看 3D 座位'; } else p.title = u.id+' '+t; } });
   }
   /* 座位：照選的排法，在那間會議室裡擺出坐著的人、桌子和布幕 */
   let layK = 0, SEAT = null;
   function seatPlan(k, N, La, Lb){ // a：離布幕多遠（0～1），b：橫向（0～1）
     const ch = [], tb = [], A0 = .17, A1 = .95, B0 = .07, B1 = .93, gap = .07;
-    if (k <= 2) { // 劇院型、標準型、教室型：一排一排面向布幕，中間一條走道
-      const pitchA = k === 0 ? 1 : k === 1 ? 1.7 : 2.1, A = (A1-A0)*La, B = (B1-B0-gap)*Lb;
+    if (k === 1) { // 標準型：長桌順著房間擺，兩邊面對面坐（跟官網圖一樣）
+      const r = Math.max(2, Math.round(Math.sqrt(.16*N*Lb/La))), n = Math.ceil(N/r/2), st = (A1-A0)/n, rp = (B1-B0)/r; let left = N;
+      for (let i = 0; i < r; i++) { const c = B0 + (i+.5)*rp, m = Math.min(left, n*2); left -= m; for (let j = 0; j < m; j++) ch.push([A0 + ((j>>1)+.5)*st, c + (j%2 ? 1 : -1)*rp*.24]); tb.push([A0, c, Math.ceil(m/2)*st, 'v']); }
+      return { ch, tb, d:st };
+    }
+    if (k === 0 || k === 2) { // 劇院型、教室型：一排一排面向布幕，中間一條走道
+      const pitchA = k === 0 ? 1 : 2.1, A = (A1-A0)*La, B = (B1-B0-gap)*Lb;
       let c = Math.max(2, Math.round(Math.sqrt(N*B/(A/pitchA)))); if (c % 2) c++; if (k === 2 && c % 4) c += 4 - c % 4; const r = Math.ceil(N/c), half = c/2;
       const bx = j => j < half ? B0 + (j+.5)/half*(.5-gap/2-B0) : .5+gap/2 + (j-half+.5)/half*(B1-.5-gap/2);
       for (let i = 0, n = 0; i < r && n < N; i++) { const a = A0 + (i+.6)/r*(A1-A0); for (let j = 0; j < c && n < N; j++, n++) ch.push([a, bx(j)]);
-        if (k) { const ta = a - .42/r*(A1-A0), w = (.5-gap/2-B0); if (k === 1) { tb.push([ta, B0, w]); tb.push([ta, .5+gap/2, w]); } else for (let j = 0; j < c; j += 2) { const b0 = bx(j), b1 = bx(j+1), m = (b1-b0)*.55; tb.push([ta, b0-m*.5, b1-b0+m]); } } }
+        if (k) { const ta = a - .42/r*(A1-A0); for (let j = 0; j < c; j += 2) { const b0 = bx(j), b1 = bx(j+1), m = (b1-b0)*.55; tb.push([ta, b0-m*.5, b1-b0+m]); } } }
       return { ch, tb, d:(A1-A0)/r };
     }
     // 口字型、馬蹄型：中間一圈桌子，人坐外圈（馬蹄型靠布幕那邊不放）
@@ -724,6 +739,10 @@ const D3 = (() => {
 
   let dn = null;
   box.onpointerdown = e => { if (!e.target.closest('.pin,.d3side')) dn = { x:e.clientX, y:e.clientY, az:goal.az, py, px, mv:false }; };
+  let hv = 0; box.addEventListener('pointermove', e => { // 滑鼠移到 3D 的房間上，也跳出配置圖
+    if (dn || !ready || e.pointerType !== 'mouse' || e.target.closest('.pin,.d3side') || performance.now()-hv < 60) return; hv = performance.now(); const b = box.getBoundingClientRect();
+    ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1, 1-(e.clientY-b.top)/b.height*2), cam); const h = ray.intersectObjects(UNITS.filter(u => !only || u.floor === only).map(u => rooms[u.id]), false)[0], id = h && h.object.userData.id;
+    if (id && LAY[id] && id !== sel) Tip.show(id, pins[id].dataset.tip, { left:e.clientX-20, right:e.clientX+20, top:e.clientY }); else Tip.hide(); });
   addEventListener('pointermove', e => { if (!dn) return; const dx = e.clientX-dn.x, dy = e.clientY-dn.y; if (Math.hypot(dx,dy) > 5) dn.mv = true; if (!dn.mv) return;
     if (zm > 1) px = dn.px - dx*goal.d*.00065; else goal.az = Math.max(-1.55, Math.min(1.55, dn.az - dx*.005)); py = dn.py + dy*goal.d*.00075; aim(); go(); });
   addEventListener('pointerup', e => { const d = dn; dn = null; if (!d || d.mv || !ready) return; const b = box.getBoundingClientRect();
@@ -745,8 +764,8 @@ const D3 = (() => {
   list.onclick = e => { e.stopPropagation(); const p = e.target.dataset.pick; if (p) { pick(p); shut(); } };
   document.addEventListener('pointerdown', e => { if (list.classList.contains('show') && !e.target.closest('#d3pick')) shut(); });
   q('#d3cat').onclick = e => { const c = e.target.dataset.c; if (c) setCat(c); };
-  q('#d3seg').onclick = e => { const f = e.target.dataset.f; if (f === undefined) return; only = f; zm = 1; py = px = 0; if (sel && f && un(sel).floor !== f) sel = ''; info(); aim(); paint(); go(); };
-  return { host, update(ix){ IX = ix; info(); start(); paint(); go(); }, show(id){ only = ''; sel = id; cat = ''; zm = 1; py = px = 0; aim(); } };
+  q('#d3seg').onclick = e => { const f = e.target.dataset.f; if (f === undefined) return; only = f; zm = 1; py = px = 0; keepV = null; if (sel && (LAY[sel] || (f && un(sel).floor !== f))) sel = ''; info(); aim(); paint(); seats(); go(); };
+  return { host, update(ix){ IX = ix; info(); start(); paint(); seats(); go(); }, show(id){ keepV = null; sel = id; cat = ''; zm = 1; py = px = 0; only = ''; if (LAY[id]) { keepV = { only:'', zm:1, py:0, px:0 }; only = un(id).floor; zm = 2.8; } if (ready) aim(); } };
 })();
 
 /* ── 密碼 ── */
@@ -828,6 +847,22 @@ $('b-ok').onclick = () => {
 $('b-del').onclick = () => { const b = B[editId]; if (!b || !confirm(`確定刪除？刪掉就救不回來。\n${titleOf(b)}`)) return;
   run($('b-del'), async () => { await commit(editId, null); $('m-book').classList.remove('show'); toast('✓ 已刪除'); }); };
 
+/* ── 滑鼠移到南一 4F／5F 會議室：跳出官網配置圖 ── */
+const Tip = (() => {
+  const el = $('laypop'); let key = '', tm = 0;
+  const hide = () => { clearTimeout(tm); key = ''; el.style.display = 'none'; };
+  const place = a => { const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight; const x = a.right+12+w <= W ? a.right+12 : a.left-12-w >= 0 ? a.left-12-w : W-w-8;
+    el.style.left = Math.max(8, x)+'px'; el.style.top = Math.max(8, Math.min(H-h-8, a.top-40))+'px'; };
+  function show(k, tip, rect){ const id = k+'|'+tip; if (id === key) return; hide(); key = id;
+    tm = setTimeout(() => { const src = layImg(k), nm = /[a-c]{2,}$/.test(k) ? k.slice(0,3) + (k.endsWith('abc') ? ' 全室' : k[3]+'+'+k[4]) : k;
+      el.innerHTML = `<b class="h">${nm} 可以怎麼排</b><span class="t">${esc(tip)}</span><div class="n">${LAYN.map((n,i) => `<span>${n} <b>${LAY[k][i]}</b> 人</span>`).join('')}</div>` + (src ? `<img src="${src}" alt="${nm} 配置圖" referrerpolicy="no-referrer">` : '<div class="w">官網沒有全室的配置圖，只有人數。</div>');
+      const im = el.querySelector('img'); if (im) im.onerror = () => { im.outerHTML = '<div class="w">官網配置圖現在讀不到，先看上面的人數。</div>'; };
+      el.style.display = 'block'; place(rect); }, 180); }
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const t = e.target.closest?.('[data-r]'); if (t && t.dataset.r && !t.classList.contains('sel')) show(t.dataset.r, t.dataset.tip || '', t.getBoundingClientRect()); else if (!e.target.closest?.('#d3box')) hide(); });
+  document.addEventListener('pointerdown', hide); document.addEventListener('dragstart', hide); addEventListener('scroll', hide, true); document.documentElement.addEventListener('pointerleave', hide);
+  return { show, hide };
+})();
+
 /* ── 點擊與拖曳 ── */
 function hit(t){
   const lo = t.closest('[data-loc]'); if (lo) { D3.show(lo.dataset.loc); view = 'plan'; render(); scrollTo(0,0); return; }
@@ -886,7 +921,8 @@ let lastFit = fit(); addEventListener('resize', () => { if (fit() !== lastFit) {
 
 
 /* ── 匯出 Excel：南一、南二一起匯出（每館一張一覽、外加一張全部租借清單） ── */
-const HALLS = { '1':{ name:'南一館', U:UNITS_1 }, '2':{ name:'南二館', U:UNITS_2 } };
+const lowFirst = U => [...U].sort((a,b) => parseInt(a.floor) - parseInt(b.floor)); // 低樓層排到高樓層
+const HALLS = { '1':{ name:'南一館', U:lowFirst(UNITS_1) }, '2':{ name:'南二館', U:lowFirst(UNITS_2) } };
 const grpName = (ids, U) => { const out = []; U.filter(u => ids.includes(u.id)).forEach(u => { const g = out.find(x => x.g === u.grp); g ? g.us.push(u) : out.push({ g:u.grp, us:[u] }); });
   return out.map(({g,us}) => us.length === 1 ? us[0].id : us.length === U.filter(u => u.grp === g).length ? g+' 全室' : g + us.map(u => u.id.slice(3)).join('+')).join('、'); };
 const NOPAY = 'E3E3E0'; // 還沒標誰付錢的顏色
@@ -900,7 +936,7 @@ $('xls').onclick = async () => {
       const all = h === H ? B : Object.fromEntries(Object.entries((await get(ref(db, NODE(h)+'/bookings'))).val() || {}).filter(([,b]) => b && b.start && b.end).map(([k,b]) => [k, norm(b)]));
       const U = HALLS[h].U, at = {}, busyD = new Set();
       Object.values(all).forEach(b => { (b.units||[]).forEach(id => { for (let d = b.start; d <= b.end; d = addDays(d,1)) busyD.add(d), (b.slots||SK).forEach(sl => at[d+'|'+sl+'|'+id] = b); });
-        list.push({ 館別:HALLS[h].name, 單位:b.org, 房間:grpName(b.units||[], U), 開始:b.start, 結束:b.end, 時段:slotZh(b.slots||SK), 狀態:b.status==='hold' ? '保留中' : b.status==='sold' ? '售完' : '已確定', 誰付錢:payZh(b) || '還沒標', 保留到:b.until||'', 備註:b.note||'' }); });
+        const mine = U.filter(u => (b.units||[]).includes(u.id)); list.push({ o:+h*1000 + U.indexOf(mine[0]), 館別:HALLS[h].name, 樓層:[...new Set(mine.map(u => u.floor))].join('、'), 單位:b.org, 房間:grpName(b.units||[], U), 開始:b.start, 結束:b.end, 時段:slotZh(b.slots||SK), 狀態:b.status==='hold' ? '保留中' : b.status==='sold' ? '售完' : '已確定', 誰付錢:payZh(b) || '還沒標', 保留到:b.until||'', 備註:b.note||'' }); });
       /* 只匯出第一個到最後一個有人租的日子；中間連續空超過 7 天的，縮成一條灰色窄欄 */
       const D = [...busyD].sort(), cols = [];
       D.forEach((d,i) => { const gap = i ? dayDiff(D[i-1],d)-1 : 0; if (gap > 7) cols.push({ gap }); else for (let j = gap; j > 0; j--) SK.forEach(sl => cols.push({ d:addDays(d,-j), sl })); SK.forEach(sl => cols.push({ d, sl })); });
@@ -925,9 +961,9 @@ $('xls').onclick = async () => {
       }
       XLSX.utils.book_append_sheet(wb, ws, HALLS[h].name+' 一覽');
     }
-    list.sort((a,b) => a.開始 < b.開始 ? -1 : a.開始 > b.開始 ? 1 : a.館別 < b.館別 ? -1 : 1);
-    const ws2 = XLSX.utils.json_to_sheet(list.length ? list : [{ 館別:'', 單位:'（沒有租借紀錄）' }]); ws2['!cols'] = [{wch:8},{wch:22},{wch:20},{wch:11},{wch:11},{wch:12},{wch:8},{wch:14},{wch:11},{wch:24}];
-    list.forEach((o,i) => ['B','H'].forEach(c => paint(ws2[c+(i+2)], Object.values(PAY).find(p => p[0] === o.誰付錢)?.[1] || NOPAY)));
+    list.sort((a,b) => a.o - b.o || (a.開始 < b.開始 ? -1 : 1)); list.forEach(x => delete x.o); // 館別 → 樓層低到高 → 房號 → 日期
+    const ws2 = XLSX.utils.json_to_sheet(list.length ? list : [{ 館別:'', 單位:'（沒有租借紀錄）' }]); ws2['!cols'] = [{wch:8},{wch:8},{wch:22},{wch:20},{wch:11},{wch:11},{wch:12},{wch:8},{wch:14},{wch:11},{wch:24}];
+    list.forEach((o,i) => ['C','I'].forEach(c => paint(ws2[c+(i+2)], Object.values(PAY).find(p => p[0] === o.誰付錢)?.[1] || NOPAY)));
     XLSX.utils.book_append_sheet(wb, ws2, '全部租借清單');
     XLSX.writeFile(wb, first ? `會議室租借_${first}_到_${last}.xlsx` : '會議室租借.xlsx'); toast('✓ 已匯出 Excel（南一、南二都在裡面）');
   } catch (e) { console.error(e); toast('匯出失敗：' + (e.message || '請確認網路')); }
