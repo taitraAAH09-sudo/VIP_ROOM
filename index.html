@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V41</title>
+<title>會議室租借一覽表 V42</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -197,7 +197,7 @@
 </nav>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V41</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V42</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -412,9 +412,27 @@ function parseTime(t){
 }
 function timeSlots(t){ const m = t.split(' - ').map(x => +x.slice(0,2)*60 + +x.slice(3)), a = m[0], z = m[1] || a+1; return a >= 720 ? ['pm'] : z > 780 ? ['am','pm'] : ['am']; } // 上午場最晚算到 13:00
 const timeOf = b => b.time && timeSlots(b.time).every(k => (b.slots||SK).includes(k)) ? b.time : ''; // 時段被改掉、跟時間對不起來，時間就不算數
+/* 好幾個單位並列、各自帶英文：外貿協會/TAITRA、電腦公會/TCA → 中文「外貿協會、電腦公會」英文「TAITRA, TCA」 */
+function splitOneLine(t){
+  const C = '[\\u4e00-\\u9fff]', join = P => ({ zh: P.map(p => p.zh).filter(Boolean).join('、'), en: P.map(p => p.en).filter(Boolean).join(', ') });
+  const cutAt = re => { const out = ['']; let d = 0, m;                       // 括號裡面的頓號不切
+    for (let k = 0; k < t.length; k++){
+      if (/[(（「『【《]/.test(t[k])) d++; else if (/[)）」』】》]/.test(t[k])) d = Math.max(0, d-1);
+      re.lastIndex = k; if (!d && (m = re.exec(t))) { out.push(''); k += m[0].length - 1; } else out[out.length-1] += t[k]; }
+    return out.map(x => x.trim()).filter(Boolean); };
+  const both = p => p.zh && p.en, list = new RegExp('[、；;，]|,(?=\\s*'+C+')', 'y');
+  /* 每個單位都用斜線接英文：就算中間只空一格也分得出來 */
+  const L = cutAt(new RegExp('[、；;，]|,(?=\\s*'+C+')|(?<=[A-Za-z)）])\\s+(?='+C+')', 'y'));
+  if (L.length > 1 && L.every(x => /[\/／]/.test(x))) { const P = L.map(splitPart); if (P.every(both)) return join(P); }
+  if (!/\s\/\s|／/.test(t)) { const Q = cutAt(list).map(splitPart); if (Q.length > 1 && Q.slice(0, -1).some(both)) return join(Q); }
+  /* 中文全部在前、英文全部在後，而且數量一樣：外貿協會、機械公會 TAITRA / TAMI */
+  const w = t.match(new RegExp('^([\\s\\S]*'+C+')\\s*([A-Za-z][^\\/／]*(?:[\\/／][^\\/／]+)+)$'));
+  if (w && !/[\/／]/.test(w[1]) && w[1].split(/[、；;，]/).length === w[2].split(/[\/／]/).length) return { zh: w[1].trim(), en: w[2].trim() };
+  return splitPart(t);
+}
 /* 中英文接著打，自動分開：最後一個中文字之前是中文，後面是英文。
    分錯的時候，中間打「 / 」（前後空一格）就照那裡分 */
-function splitOneLine(t){
+function splitPart(t){
   const cjk = /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/, lat = /[A-Za-z]/;
   const cut = t.match(/^([\s\S]*\S)(?:\s+\/\s+|\s*／\s*)([\s\S]+)$/);
   if (cut && cjk.test(cut[1]) && !cjk.test(cut[2]) && lat.test(cut[2])) return { zh: cut[1].trim(), en: cut[2].trim() };
@@ -927,7 +945,7 @@ function drawForm(){
 /* 有打英文時，先給他看會怎麼分 */
 const showSplit = () => { const R = [['單位','b-org'],['活動','b-note']].map(([n,i]) => [n, splitOneLine($(i).value.trim())]).filter(([,p]) => p.zh && p.en);
   $('b-spl').style.display = R.length ? 'block' : 'none';
-  $('b-spl').innerHTML = R.map(([n,p]) => `<div><b>${n}</b>中文「${esc(p.zh)}」　英文「${esc(p.en)}」</div>`).join('') + '<div style="color:#4f5d6b">這張表只顯示中文，英文會帶到活動一覽表。分錯的話，在中英文中間打「 / 」</div>'; };
+  $('b-spl').innerHTML = R.map(([n,p]) => `<div><b>${n}</b>中文「${esc(p.zh)}」　英文「${esc(p.en)}」</div>`).join('') + '<div style="color:#4f5d6b">這張表只顯示中文，英文會帶到活動一覽表。好幾個單位就打：外貿協會/TAITRA、電腦公會/TCA。分錯的話，在中英文中間打「 / 」</div>'; };
 $('b-org').addEventListener('input', showSplit); $('b-note').addEventListener('input', showSplit);
 /* 打字途中絕對不動格子裡的字，只幫忙選時段；離開格子才整理成 14:00 - 15:30。
    離開時不重畫下面的按鈕，不然打完馬上按房間，第一下會沒反應 */
