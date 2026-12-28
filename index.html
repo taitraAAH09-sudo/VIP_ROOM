@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V19</title>
+<title>會議室租借一覽表 V21</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -127,6 +127,7 @@
   .mk.fl{ font-size:30px; background:none; color:#ffd98a; text-shadow:0 2px 8px #000; padding:0; }
   #d3info{ display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; padding:12px 14px; background:rgba(0,0,0,.28); font-size:15px; min-height:62px; }
   #d3info b{ font-size:24px; color:#ffd24d; } #d3info .btn{ margin-left:auto; }
+  #d3info .lays{ flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:14px; } #d3info .lay{ font:inherit; color:#fff; background:rgba(255,255,255,.1); border:1.5px solid rgba(255,255,255,.35); border-radius:8px; padding:5px 10px; cursor:pointer; } #d3info .lay b{ font-size:14px; margin-left:6px; color:#ffd24d; } #d3info .lay.on{ background:#ffd24d; color:#1f2f44; border-color:#ffd24d; } #d3info .lay.on b{ color:#1f2f44; } #d3info .lhint{ opacity:.7; margin-left:6px; }
   .mask{ position:fixed; inset:0; background:rgba(28,43,58,.5); display:none; align-items:flex-start; justify-content:center; padding:24px 12px; overflow:auto; z-index:50; }
   .mask.show{ display:flex; }
   .modal{ background:#fff; border-radius:11px; width:620px; max-width:100%; padding:20px 22px; }
@@ -141,6 +142,7 @@
   .chip.no{ background:#eee; border-color:#ddd; color:#999; text-decoration:line-through; cursor:not-allowed; }
   .chip.all{ background:#fff; border-style:dashed; }
   .chip.all.on{ background:var(--navy); border-style:solid; }
+  .chip.pay-t{ background:#bcd9f5; border-color:#6fa9d8; color:#123f66; } .chip.pay-o{ background:#fac898; border-color:#dd9447; color:#6b3a08; } .chip.pay-t.on,.chip.pay-o.on{ background:var(--navy); border-color:var(--navy); color:#fff; }
   .grp{ display:inline-flex; gap:3px; padding:3px; background:#f3eee2; border-radius:8px; }
   .sum{ font-size:13px; color:var(--navy2); margin-top:7px; min-height:19px; }
   .err{ color:var(--danger); font-weight:700; font-size:14px; min-height:20px; margin-top:12px; }
@@ -159,11 +161,11 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V19</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V21</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
-      <button class="btn" id="xls" title="把這兩館的租借資料匯出成 Excel">⬇ 匯出 Excel</button><button class="btn pri" id="add">＋ 登記租借</button>
+      <button class="btn" id="xls" title="兩館一起匯出：從第一個有人租的日子到最後一個有人租的日子">⬇ 匯出 Excel</button><button class="btn pri" id="add">＋ 登記租借</button>
     </div>
   </div>
   <div class="warn" id="warn">連線中斷，畫面可能不是最新的，請先不要答應客人。</div>
@@ -207,6 +209,8 @@
   <div class="lb">狀態</div>
   <div class="chips" id="b-st"><button class="chip" data-st="ok">已確定</button><button class="chip" data-st="hold">保留中</button><button class="chip" data-st="sold">售完</button>
     <span id="b-uw" style="display:none;font-size:14px">保留到 <input type="date" min="2020-01-01" max="2099-12-31" class="date" id="b-until"></span></div>
+  <div class="lb">誰付錢（匯出 Excel 會用顏色分開）</div>
+  <div class="chips" id="b-pay"><button class="chip pay-t" data-pay="taitra">貿協付錢</button><button class="chip pay-o" data-pay="ext">外部單位付錢</button></div>
   <div class="lb">備註（選填，請不要寫電話等個資）</div>
   <input class="in" id="b-note" placeholder="例如：說明會、需要投影機">
   <div class="err" id="b-err"></div>
@@ -273,6 +277,13 @@ const UNITS_2 = [
   ['第1貴賓室','1F',27.8,'','貴賓1'],['第2貴賓室','4F',29,'','貴賓2'],['貴賓休息室','7F',20,'','貴賓休息']
 ].map(([id,floor,ping,no,sn]) => ({id,floor,grp:id,ping,no,sn,kind:'vip'})));
 const UNITS = N2 ? UNITS_2 : UNITS_1;
+/* 南一 4F／5F 會議室可以怎麼排、各排幾人（南港展覽館官網）：[劇院型, 標準型, 教室型, 口字型, 馬蹄型] */
+const LAYN = ['劇院型','標準型','教室型','口字型','馬蹄型'];
+const LAY = N2 ? {} : {
+  '401':[384,216,144,72,52],'402a':[100,72,56,36,26],'402b':[110,72,56,36,26],'402c':[110,72,56,36,26],'403':[125,92,68,44,34],'404':[90,72,48,36,24],
+  '500':[140,116,72,52,46],'501':[105,84,56,36,30],'502':[95,68,34,32,26],'503':[110,84,56,36,30],
+  '504a':[165,120,80,44,38],'504b':[150,120,80,44,38],'504c':[150,120,80,44,38],'505a':[165,120,80,44,38],'505b':[150,120,80,44,38],'505c':[150,120,80,44,38],'506':[165,120,80,44,38],'507':[165,120,80,44,38]
+};
 const KINDS = [['room','會議室'],['multi','多功能場地'],['vip','貴賓室']];
 const mu = u => ({ room:'', multi:'mu', vip:'mu vi' })[u.kind];
 const sizeZh = u => u.ping ? '約 '+Math.round(u.ping)+' 坪' : '坐滿 '+u.th+' 人';
@@ -307,6 +318,7 @@ const zh = s => md(s) + '(' + '日一二三四五六'[wd(s)] + ')';
 const slotZh = a => SLOTS.every(s => a.includes(s[0])) ? '全天' : SLOTS.filter(s => a.includes(s[0])).map(s => s[1]).join('、');
 const rangeZh = b => b.start === b.end ? zh(b.start) : zh(b.start) + '–' + zh(b.end);
 const stZh = b => b.status === 'hold' ? '（保留中）' : b.status === 'sold' ? (b.org === '售完' ? '' : '（售完）') : '（已確定）';
+const PAY = { taitra:['貿協付錢','BCD9F5'], ext:['外部單位付錢','FAC898'] }, payZh = b => PAY[b.pay]?.[0] || ''; // 誰付錢：[名稱, Excel 色塊]
 const isLate = b => b.status === 'hold' && b.until && b.until < todayIso();
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',3000); }
 function groupUnits(units){ // 依大房分組，並算出名稱與人數
@@ -409,7 +421,7 @@ function renderWeek(){
       const same = v => { for (let i=0;i<w;i++) if (ix.get(key(c+i,v)) !== id) return false; return true; };
       while (UNITS[r+k] && UNITS[r+k].grp === u.grp && same(UNITS[r+k])) k++;
       for (let i=0;i<k;i++) for (let j=0;j<w;j++) done.add((r+i)+','+(c+j));
-      const b = B[id], sub = [k>1 ? groupUnits(UNITS.slice(r,r+k).map(x=>x.id))[0].name : '', b.status==='hold' ? (isLate(b) ? '保留已過期' : b.until ? '保留到 '+md(b.until) : '保留中') : b.status==='sold' && b.org!=='售完' ? '售完' : '', w>1 ? b.note : ''].filter(Boolean).join(' · ');
+      const b = B[id], sub = [k>1 ? groupUnits(UNITS.slice(r,r+k).map(x=>x.id))[0].name : '', b.status==='hold' ? (isLate(b) ? '保留已過期' : b.until ? '保留到 '+md(b.until) : '保留中') : b.status==='sold' && b.org!=='售完' ? '售完' : '', payZh(b).replace('單位付錢','付').replace('付錢','付'), w>1 ? b.note : ''].filter(Boolean).join(' · ');
       h += `<td class="b ${(c+w)%NS===0?'dayend':''}" colspan="${w}" rowspan="${k}" data-u="${u.id}" data-d="${d}" data-s="${s}"><div class="bk ${b.status} ${isLate(b)?'late':''}" tabindex="0" draggable="true" data-id="${esc(id)}" title="${esc(titleOf(b))}">${esc(b.org)}${sub?`<small>${esc(sub)}</small>`:''}</div></td>`;
     }
     h += '</tr>';
@@ -420,7 +432,7 @@ function freeze(){ // 往下滑時，日期、時段、剩幾間空都釘在最�
   const t = document.querySelector('.wk'); if (!t) return; const [a,b] = t.tHead.rows, h1 = a.cells[1].offsetHeight, h2 = b.cells[0].offsetHeight;
   t.style.setProperty('--h1', h1+'px'); t.style.setProperty('--h2', h1+h2+'px');
 }
-const titleOf = b => `${b.org}｜${unitsZh(b.units)}｜${rangeZh(b)} ${slotZh(b.slots)}${b.note?'｜'+b.note:''}`;
+const titleOf = b => `${b.org}｜${unitsZh(b.units)}｜${rangeZh(b)} ${slotZh(b.slots)}${payZh(b)?'｜'+payZh(b):''}${b.note?'｜'+b.note:''}`;
 
 /* ── 位置資料 ──
    座標直接取自官網「1F／4F／5F 西側平面圖」：[左, 右, 上, 下]。下方是經貿二路，上方是展場。
@@ -542,11 +554,16 @@ const D3 = (() => {
     if (!sel) { q('#d3info').innerHTML = '<span>點任何一間，或從上面選房號，就會亮出它在哪一樓、哪一邊。</span>'; return; }
     const u = un(sel), id = IX.get(from+'|'+pslot+'|'+sel), b = B[id];
     q('#d3info').innerHTML = `<b>${sel}</b><span><i class="kind ${u.kind}" style="font-style:normal">${kindZh(u.kind)}</i>　${u.floor}，${WHERE[sel]}<br>${zh(from)} ${slotZh([pslot])}：${b ? esc(b.org)+stZh(b)+(SO.has(sel)?'，展期已售完':'') : '空，'+sizeZh(u)}</span>` +
-      (b ? `<button class="btn" data-id="${esc(id)}">修改</button>` : `<button class="btn" data-u="${sel}" data-d="${from}" data-s="${pslot}">登記這間</button>`);
+      (b ? `<button class="btn" data-id="${esc(id)}">修改</button>` : `<button class="btn" data-u="${sel}" data-d="${from}" data-s="${pslot}">登記這間</button>`) +
+      (LAY[sel] ? `<div class="lays"><span>可以這樣排（點一下看座位）：</span>${LAYN.map((n,i) => `<button class="lay ${i===layK?'on':''}" data-lay="${i}">${n}<b>${LAY[sel][i]} 人</b></button>`).join('')}<span class="lhint">再點一次這間會議室就取消</span></div>` : '');
   }
   function setCat(k){ // 亮出整個分類，其他房間變淡
     cat = cat === k ? '' : k; sel = ''; zm = 1; py = px = 0; if (cat && only && !UNITS.some(u => u.kind === cat && u.floor === only)) only = ''; info(); aim(); paint(); go(); }
-  function pick(id){ sel = id; cat = ''; if (id && only && only !== un(id).floor) { only = un(id).floor; py = 0; } if (id && !only && zm > 1) py = Y(un(id).floor) - GAP; px = 0; info(); aim(); paint(); go(); }
+  let keepV = null;
+  function pick(id){ if (id && id === sel) id = ''; /* 再點一次同一間＝取消 */
+    if (id && LAY[id]) { if (!keepV) keepV = { only, zm, py, px }; only = un(id).floor; zm = 2.8; py = 0; px = 0; sel = id; cat = ''; info(); aim(); paint(); seats(); go(); return; }
+    if (keepV) { ({ only, zm, py, px } = keepV); keepV = null; }
+    sel = id; cat = ''; if (id && only && only !== un(id).floor) { only = un(id).floor; py = 0; } if (id && !only && zm > 1) py = Y(un(id).floor) - GAP; px = 0; info(); aim(); paint(); seats(); go(); }
 
   async function start(){
     if (started) return; started = true;
@@ -632,13 +649,52 @@ const D3 = (() => {
     const lim = only ? 5 : GAP*(N2 ? 2.2 : 1.8); px = zm > 1 ? Math.max(-15, Math.min(15, px)) : 0; goal.el = small ? (only ? 1.08 : .8) : only ? .84 : .74; py = Math.max(-lim, Math.min(lim, py));
     goal.d = Math.max((small?20:21.5)/2/t/asp + 3, (N2 ? (only ? 15 : small ? 56 : 50) : (only ? 8.4 : small ? 22 : 19.4))/2/t + 3) / zm;
     goal.sx = small ? 1 : Math.max(1, Math.min(1.75, goal.d*zm*2*t*asp*.8/20)); goal.x = (zm > 1 && sel ? rooms[sel].position.x*goal.sx*(1-1/zm)*1.2 : 0) + px; goal.y = (only ? Y(only)+.3 : GAP*(FLOORS.length-1)/2+.5) + py; goal.z = only === '5F' ? -.3 : only ? -1 : -.8;
+    if (sel && LAY[sel] && keepV) { const o = rooms[sel]; goal.x = o.position.x*goal.sx + px; goal.z = o.position.z; goal.y = Y(un(sel).floor) + py; goal.el = small ? 1.15 : 1.0; } /* 看座位：鏡頭對準那間、從上面看 */
   }
   function paint(){
     if (!ready) return; for (const f of FLOORS) G[f].visible = !only || only === f;
     UNITS.forEach(u => { const b = B[IX.get(from+'|'+pslot+'|'+u.id)], st = look(u,b,from), c = COL[st==='free' ? { room:'free', multi:'mfree', vip:'vfree' }[u.kind] : st], m = rooms[u.id].material, p = pins[u.id], on = sel === u.id;
-      rooms[u.id].userData.c = c; m.color.set(on ? 0xffc22e : c); m.emissive.set(on ? 0xffb300 : c); m.emissiveIntensity = on ? .3 : .12; const dim = !!cat && u.kind !== cat; if (m.transparent !== dim) { m.transparent = dim; m.needsUpdate = true; } m.opacity = dim ? .16 : 1; rooms[u.id].castShadow = !dim;
+      rooms[u.id].userData.c = c; m.color.set(on ? 0xffc22e : c); m.emissive.set(on ? 0xffb300 : c); m.emissiveIntensity = on ? .3 : .12; const fade = !!sel && !!LAY[sel] && !on && u.floor === un(sel).floor, dim = (!!cat && u.kind !== cat) || (on && !!LAY[u.id]) || fade; if (m.transparent !== dim) { m.transparent = dim; m.needsUpdate = true; } m.opacity = on && LAY[u.id] ? .2 : fade ? .3 : dim ? .16 : 1; m.depthWrite = !(on && LAY[u.id]); rooms[u.id].castShadow = !dim;
       p.className = `pin ${mu(u)} ${st} ${on?'sel':''} ${cat ? (dim?'dim':'cat') : ''}`; p.innerHTML = `${on ? u.id : u.sn || u.id}<small>${b ? esc(b.org)+(st==='sold' && b.org!=='售完' ? ' 售完' : '') : '空'}</small>`; p.title = b ? titleOf(b) : u.id+' 空'; });
   }
+  /* 座位：照選的排法，在那間會議室裡擺出坐著的人、桌子和布幕 */
+  let layK = 0, SEAT = null;
+  function seatPlan(k, N, La, Lb){ // a：離布幕多遠（0～1），b：橫向（0～1）
+    const ch = [], tb = [], A0 = .17, A1 = .95, B0 = .07, B1 = .93, gap = .07;
+    if (k <= 2) { // 劇院型、標準型、教室型：一排一排面向布幕，中間一條走道
+      const pitchA = k === 0 ? 1 : k === 1 ? 1.7 : 2.1, A = (A1-A0)*La, B = (B1-B0-gap)*Lb;
+      let c = Math.max(2, Math.round(Math.sqrt(N*B/(A/pitchA)))); if (c % 2) c++; if (k === 2 && c % 4) c += 4 - c % 4; const r = Math.ceil(N/c), half = c/2;
+      const bx = j => j < half ? B0 + (j+.5)/half*(.5-gap/2-B0) : .5+gap/2 + (j-half+.5)/half*(B1-.5-gap/2);
+      for (let i = 0, n = 0; i < r && n < N; i++) { const a = A0 + (i+.6)/r*(A1-A0); for (let j = 0; j < c && n < N; j++, n++) ch.push([a, bx(j)]);
+        if (k) { const ta = a - .42/r*(A1-A0), w = (.5-gap/2-B0); if (k === 1) { tb.push([ta, B0, w]); tb.push([ta, .5+gap/2, w]); } else for (let j = 0; j < c; j += 2) { const b0 = bx(j), b1 = bx(j+1), m = (b1-b0)*.55; tb.push([ta, b0-m*.5, b1-b0+m]); } } }
+      return { ch, tb, d:(A1-A0)/r };
+    }
+    // 口字型、馬蹄型：中間一圈桌子，人坐外圈（馬蹄型靠布幕那邊不放）
+    const a0 = .3, a1 = .88, b0 = .2, b1 = .8, sides = k === 3 ? ['f','r','b','l'] : ['r','b','l'], len = { f:(b1-b0)*Lb, b:(b1-b0)*Lb, l:(a1-a0)*La, r:(a1-a0)*La }, tot = sides.reduce((t,x) => t+len[x], 0), o = .05;
+    sides.forEach(sd => { const n = Math.max(1, Math.round(N*len[sd]/tot)); for (let i = 0; i < n; i++) { const t = (i+.5)/n;
+      ch.push(sd==='f' ? [a0-o, b0+t*(b1-b0)] : sd==='b' ? [a1+o, b0+t*(b1-b0)] : sd==='l' ? [a0+t*(a1-a0), b0-o] : [a0+t*(a1-a0), b1+o]); }
+      tb.push(sd==='f' ? [a0, b0, b1-b0, 'h'] : sd==='b' ? [a1, b0, b1-b0, 'h'] : sd==='l' ? [a0, b0, a1-a0, 'v'] : [a0, b1, a1-a0, 'v']); });
+    return { ch:ch.slice(0, N), tb, d:Math.min(len.l/ (N/4+1), .08) };
+  }
+  function seats(){
+    if (SEAT) { SEAT.parent && SEAT.parent.remove(SEAT); SEAT.traverse(o => { o.geometry && o.geometry.dispose(); }); SEAT = null; }
+    if (!ready || !sel || !LAY[sel]) return; const N = LAY[sel][layK], u = un(sel), [l,r,t,b] = tf(u.floor, POS[sel]), sx = cur.sx;
+    const x0 = X(l)*sx, x1 = X(r)*sx, z0 = Z(t), z1 = Z(b), W = x1-x0, D = z1-z0, alongX = W >= D, La = alongX ? W : D, Lb = alongX ? D : W;
+    const P = seatPlan(layK, N, La, Lb), at = (a,c) => alongX ? [x0 + a*W, z0 + c*D] : [x0 + c*W, z0 + a*D], g = new T.Group(); g.userData.sx = sx;
+    const pitch = Math.min(P.d*La, Lb*.86/Math.max(2, Math.sqrt(N))), sc = Math.max(.28, Math.min(.9, pitch/.17));
+    const bodyG = new T.CylinderGeometry(.055*sc,.07*sc,.2*sc,8); bodyG.translate(0,.1*sc,0); const headG = new T.SphereGeometry(.055*sc,10,8); headG.translate(0,.26*sc,0);
+    const tones = [0x2f4f6f,0x3b3b3b,0x6b2737,0x1f5f5b,0x8a6a3a,0x4a3f6b,0x22577a,0x7a7f86], bodies = new T.InstancedMesh(bodyG, new T.MeshStandardMaterial({ roughness:.7 }), P.ch.length), heads = new T.InstancedMesh(headG, new T.MeshStandardMaterial({ color:0xf1c9a5, roughness:.6 }), P.ch.length), dm = new T.Object3D(), cl = new T.Color();
+    P.ch.forEach(([a,c],i) => { const [x,z] = at(a,c); dm.position.set(x, .02, z); dm.updateMatrix(); bodies.setMatrixAt(i, dm.matrix); heads.setMatrixAt(i, dm.matrix); bodies.setColorAt(i, cl.set(tones[i % tones.length])); });
+    g.add(bodies, heads);
+    const tm = new T.MeshStandardMaterial({ color:0xc9a36b, roughness:.6 });
+    P.tb.forEach(([a,c,len,dir]) => { const vert = dir === 'v', th = .045*Math.max(.6, sc); let gx, gz, cx, cz; const s0 = at(a,c), s1 = vert ? at(a+len, c) : at(a, c+len);
+      cx = (s0[0]+s1[0])/2; cz = (s0[1]+s1[1])/2; gx = Math.max(th, Math.abs(s1[0]-s0[0])); gz = Math.max(th, Math.abs(s1[1]-s0[1]));
+      const m = new T.Mesh(new T.BoxGeometry(gx, .1*Math.max(.6, sc), gz), tm); m.position.set(cx, .06, cz); g.add(m); });
+    const sc0 = at(.05, .2), sc1 = at(.05, .8), scr = new T.Mesh(new T.BoxGeometry(alongX ? .04 : Math.abs(sc1[0]-sc0[0]), .32, alongX ? Math.abs(sc1[1]-sc0[1]) : .04), new T.MeshStandardMaterial({ color:0x1f8a8a, emissive:0x1f8a8a, emissiveIntensity:.35 }));
+    scr.position.set((sc0[0]+sc1[0])/2, .17, (sc0[1]+sc1[1])/2); g.add(scr);
+    g.position.y = Y(u.floor); scene.add(g); SEAT = g;
+  }
+  host.addEventListener('click', e => { const l = e.target.closest('[data-lay]'); if (!l) return; e.stopPropagation(); layK = +l.dataset.lay; info(); seats(); go(); });
   function size(){ if (!ready || !box.clientWidth) return; R.setSize(box.clientWidth, box.clientHeight, false); cam.aspect = box.clientWidth/box.clientHeight; cam.updateProjectionMatrix(); aim(); Object.assign(cur, { d:goal.d, x:goal.x, sx:goal.sx }); go(); }
   function put(e, v, dy, min=-999){ const s = v.clone().project(cam); e.style.transform = `translate(${Math.max(min, (s.x+1)/2*box.clientWidth).toFixed(1)}px,${((1-s.y)/2*box.clientHeight-dy).toFixed(1)}px) translate(-50%,-100%)`; }
   let idle = false, lastR = 0;
@@ -650,8 +706,8 @@ const D3 = (() => {
     for (const f of FLOORS) G[f].scale.x = cur.sx; decals.forEach(d => { const h = Math.min(d.h, d.w*cur.sx/d.a); d.m.scale.set(h*d.a/cur.sx, h, 1); });
     const el = cur.el; cam.position.set(cur.x + cur.d*Math.sin(cur.az)*Math.cos(el), cur.y + cur.d*Math.sin(el), cur.z + cur.d*Math.cos(cur.az)*Math.cos(el)); cam.lookAt(cur.x, cur.y, cur.z); cam.updateMatrixWorld();
     const beat = still ? .6 : .5-.5*Math.cos(now/1250*2*Math.PI), grow = still ? 1 : Math.min((now-t0)/1200, 1);
-    UNITS.forEach((u,i) => { const o = rooms[u.id], g = Math.max(.02, Math.min(1, grow*2.2 - i*.035)), e = 1-(1-g)**3, y = o.userData.h/2*e + (sel===u.id ? .55 : cat===u.kind ? .15+.3*beat : 0); if (cat===u.kind) { const mt = o.material; mt.color.set(o.userData.c).lerp(gold, beat); mt.emissive.set(o.userData.c).lerp(gold, beat); mt.emissiveIntensity = .12+.4*beat; } o.scale.y = e; o.position.y += (y-o.position.y)*(grow<1?1:k); mv = Math.max(mv, Math.abs(y-o.position.y)); });
-    beam.visible = ring.visible = !!sel;
+    UNITS.forEach((u,i) => { const o = rooms[u.id], g = Math.max(.02, Math.min(1, grow*2.2 - i*.035)), e = 1-(1-g)**3, y = o.userData.h/2*e + (sel===u.id ? (LAY[u.id] ? 0 : .55) : cat===u.kind ? .15+.3*beat : 0); if (cat===u.kind) { const mt = o.material; mt.color.set(o.userData.c).lerp(gold, beat); mt.emissive.set(o.userData.c).lerp(gold, beat); mt.emissiveIntensity = .12+.4*beat; } o.scale.y = e; o.position.y += (y-o.position.y)*(grow<1?1:k); mv = Math.max(mv, Math.abs(y-o.position.y)); });
+    beam.visible = ring.visible = !!sel && !LAY[sel]; if (SEAT && Math.abs(SEAT.userData.sx - cur.sx) > .01) seats();
     if (sel) { const o = rooms[sel], f = un(sel).floor, ph = still ? .3 : (now/1500)%1; beam.position.set(o.position.x*cur.sx, Y(f)+3.1, o.position.z); ring.position.set(o.position.x*cur.sx, Y(f)+.05, o.position.z); ring.scale.setScalar(.8+ph*1.3); ring.material.opacity = 1-ph; }
     walk(dt, now);
     R.render(scene, cam);
@@ -710,7 +766,7 @@ $('logout').onclick = () => { memAuth = false; try { sessionStorage.removeItem('
 let F = null, editId = null, busy = false;
 function openForm(init, id){
   editId = id || null;
-  F = { org:'', start:from < todayIso() ? todayIso() : from, end:'', units:[], slots:[], status:'ok', until:'', note:'', ...init };
+  F = { org:'', start:from < todayIso() ? todayIso() : from, end:'', units:[], slots:[], status:'ok', pay:'', until:'', note:'', ...init };
   F.end = F.end || F.start; F.units = [...F.units]; F.slots = [...F.slots];
   $('b-title').textContent = id ? '修改租借' : '登記租借'; $('b-del').style.display = id ? '' : 'none';
   $('b-org').value = F.org; $('b-s').value = F.start; $('b-e').value = F.end; $('b-note').value = F.note || ''; $('b-until').value = F.until || '';
@@ -732,6 +788,7 @@ function drawForm(){
   }).join('') + '</div>').join('')).join('');
   $('b-sum').textContent = F.units.length ? '已選 ' + groupUnits(F.units).map(x => x.name + (x.cap ? `（排椅子 ${x.cap[0]} 人，排桌椅 ${x.cap[1]} 人）` : x.ping ? `（約 ${Math.round(x.ping)} 坪）` : '')).join('、') : '';
   document.querySelectorAll('#b-st .chip').forEach(b => b.classList.toggle('on', b.dataset.st === F.status));
+  document.querySelectorAll('#b-pay .chip').forEach(b => b.classList.toggle('on', b.dataset.pay === F.pay));
   $('b-uw').style.display = F.status === 'hold' ? '' : 'none'; $('b-ex').style.display = EX ? '' : 'none'; $('b-org').placeholder = F.status === 'sold' ? '不知道是誰租的可以不填' : '例如：台灣電腦公會';
 }
 $('b-slots').onclick = e => { const s = e.target.dataset.slot; if (!s) return;
@@ -743,6 +800,7 @@ $('b-rooms').onclick = e => {
   $('b-err').textContent = ''; F.units = on ? F.units.filter(i => !ids.includes(i)) : [...new Set([...F.units, ...ids])]; drawForm();
 };
 $('b-st').onclick = e => { const s = e.target.dataset.st; if (!s) return; F.status = s; if (s==='hold' && !$('b-until').value) $('b-until').value = addDays(todayIso(),7); drawForm(); };
+$('b-pay').onclick = e => { const p = e.target.dataset.pay; if (!p) return; F.pay = F.pay === p ? '' : p; drawForm(); }; // 再按一次就取消
 $('b-s').onchange = () => { if (!okDate($('b-s').value)) return; F.start = $('b-s').value; if (F.start && (!$('b-e').value || $('b-e').value < F.start)) $('b-e').value = F.start; F.end = $('b-e').value; drawForm(); };
 $('b-e').onchange = () => { if (!okDate($('b-e').value)) return; F.end = $('b-e').value; drawForm(); };
 $('b-ex').onclick = () => { F.start = $('b-s').value = EX.start; F.end = $('b-e').value = exEnd(); drawForm(); };
@@ -759,7 +817,7 @@ async function commit(id, data){
   }, { applyLocally:false }).catch(e => { throw new Error(/permission/i.test(e.message) ? '資料庫沒有開放寫入權限，沒有存進去' : '沒有存進去：' + e.message); });
   if (!r.committed) throw new Error(clash ? clashZh(clash) + '，沒有存進去' : '沒有存進去，請再試一次');
 }
-const clean = b => ({ org:b.org, start:b.start, end:b.end, units:UNITS.map(u=>u.id).filter(i=>b.units.includes(i)), slots:SK.filter(s=>b.slots.includes(s)), status:b.status, until:b.status==='hold' ? b.until||'' : '', note:b.note||'', updatedAt:Date.now() });
+const clean = b => ({ org:b.org, start:b.start, end:b.end, units:UNITS.map(u=>u.id).filter(i=>b.units.includes(i)), slots:SK.filter(s=>b.slots.includes(s)), status:b.status, until:b.status==='hold' ? b.until||'' : '', pay:PAY[b.pay] ? b.pay : '', note:b.note||'', updatedAt:Date.now() });
 async function run(btn, fn){ if (busy) return; busy = true; btn.disabled = true; try { await fn(); } catch (e) { $('b-err').textContent = '✗ ' + e.message; } busy = false; btn.disabled = false; }
 $('b-ok').onclick = () => {
   F.org = $('b-org').value.trim() || (F.status === 'sold' ? '售完' : ''); F.note = $('b-note').value.trim(); F.until = $('b-until').value; F.start = $('b-s').value; F.end = $('b-e').value;
@@ -831,43 +889,47 @@ let lastFit = fit(); addEventListener('resize', () => { if (fit() !== lastFit) {
 const HALLS = { '1':{ name:'南一館', U:UNITS_1 }, '2':{ name:'南二館', U:UNITS_2 } };
 const grpName = (ids, U) => { const out = []; U.filter(u => ids.includes(u.id)).forEach(u => { const g = out.find(x => x.g === u.grp); g ? g.us.push(u) : out.push({ g:u.grp, us:[u] }); });
   return out.map(({g,us}) => us.length === 1 ? us[0].id : us.length === U.filter(u => u.grp === g).length ? g+' 全室' : g + us.map(u => u.id.slice(3)).join('+')).join('、'); };
-/* 每個單位固定一個顏色（同名字永遠同色） */
-const XPAL = ['BFE3C8','BCD7F2','F6CFC4','D9CCF0','F7E0A8','C4E8E4','F2C9DF','D6E5B5','E8D3BF','C8D1EE'];
-const xlsColor = n => { let h = 0; for (const ch of String(n)) h = (h*31 + ch.charCodeAt(0)) >>> 0; return XPAL[h % XPAL.length]; }, xlsDark = () => false;
+const NOPAY = 'E3E3E0'; // 還沒標誰付錢的顏色
 const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'; /* 這版可以上色 */ sc.onload = ok; sc.onerror = no; document.head.append(sc); });
 $('xls').onclick = async () => {
   const btn = $('xls'); btn.disabled = true; btn.textContent = '匯出中…';
   try {
-    await loadXLSX(); const days = Array.from({length:span()}, (_,i) => addDays(from,i)), wb = XLSX.utils.book_new(), list = [];
+    await loadXLSX(); const wb = XLSX.utils.book_new(), list = [], thin = { style:'thin', color:{ rgb:'9A917F' } }, bd = { top:thin, bottom:thin, left:thin, right:thin }; let first = '', last = '';
+    const paint = (x, rgb) => { x.s = { ...x.s, fill:{ fgColor:{ rgb } }, font:{ bold:true, color:{ rgb:'1F2F44' } }, alignment:{ horizontal:'center', vertical:'center', wrapText:true }, border:bd }; };
     for (const h of ['1','2']) {
       const all = h === H ? B : Object.fromEntries(Object.entries((await get(ref(db, NODE(h)+'/bookings'))).val() || {}).filter(([,b]) => b && b.start && b.end).map(([k,b]) => [k, norm(b)]));
-      const U = HALLS[h].U, at = {};
-      Object.values(all).forEach(b => { (b.units||[]).forEach(id => { for (let d = b.start; d <= b.end; d = addDays(d,1)) (b.slots||SK).forEach(sl => at[d+'|'+sl+'|'+id] = b); });
-        list.push({ 館別:HALLS[h].name, 單位:b.org, 房間:grpName(b.units||[], U), 開始:b.start, 結束:b.end, 時段:slotZh(b.slots||SK), 狀態:b.status==='hold' ? '保留中' : b.status==='sold' ? '售完' : '已確定', 保留到:b.until||'', 備註:b.note||'' }); });
-      const head = ['樓層','房間','種類','大小'].concat(days.flatMap(d => SLOTS.map(sl => zh(d)+' '+sl[1])));
-      const cells = U.map(u => days.flatMap(d => SK.map(sl => at[d+'|'+sl+'|'+u.id] || null)));
-      const rows = U.map((u,r) => [u.floor, u.id, kindZh(u.kind), u.ping ? Math.round(u.ping)+'坪' : u.th+'人'].concat(cells[r].map(b => b ? b.org + (b.status==='hold' ? '（保留）' : b.status==='sold' && b.org !== '售完' ? '（售完）' : '') : '')));
-      const ws = XLSX.utils.aoa_to_sheet([head].concat(rows)); ws['!cols'] = [{wch:6},{wch:12},{wch:10},{wch:8}].concat(head.slice(4).map(() => ({wch:14}))); ws['!merges'] = [];
-      const A = (r,c) => XLSX.utils.encode_cell({ r, c }), thin = { style:'thin', color:{ rgb:'C9BDA7' } }, bd = { top:thin, bottom:thin, left:thin, right:thin };
-      head.forEach((_,c) => { const x = ws[A(0,c)]; if (x) x.s = { font:{ bold:true, color:{ rgb:'FFFFFF' } }, fill:{ fgColor:{ rgb:'1F2F44' } }, alignment:{ horizontal:'center', vertical:'center', wrapText:true }, border:bd }; });
-      rows.forEach((row,r) => row.forEach((_,c) => { const x = ws[A(r+1,c)] || (ws[A(r+1,c)] = { t:'s', v:'' }); x.s = { alignment:{ horizontal:c<2?'left':'center', vertical:'center', wrapText:true }, border:bd, font:{ bold:c===1 } }; }));
-      /* 同一單位、同一狀態連在一起的格子：先往右、再往下合併成一大塊，塗同一個顏色 */
-      const key = b => b ? b.org + '|' + b.status : '', used = new Set(), C0 = 4;
+      const U = HALLS[h].U, at = {}, busyD = new Set();
+      Object.values(all).forEach(b => { (b.units||[]).forEach(id => { for (let d = b.start; d <= b.end; d = addDays(d,1)) busyD.add(d), (b.slots||SK).forEach(sl => at[d+'|'+sl+'|'+id] = b); });
+        list.push({ 館別:HALLS[h].name, 單位:b.org, 房間:grpName(b.units||[], U), 開始:b.start, 結束:b.end, 時段:slotZh(b.slots||SK), 狀態:b.status==='hold' ? '保留中' : b.status==='sold' ? '售完' : '已確定', 誰付錢:payZh(b) || '還沒標', 保留到:b.until||'', 備註:b.note||'' }); });
+      /* 只匯出第一個到最後一個有人租的日子；中間連續空超過 7 天的，縮成一條灰色窄欄 */
+      const D = [...busyD].sort(), cols = [];
+      D.forEach((d,i) => { const gap = i ? dayDiff(D[i-1],d)-1 : 0; if (gap > 7) cols.push({ gap }); else for (let j = gap; j > 0; j--) SK.forEach(sl => cols.push({ d:addDays(d,-j), sl })); SK.forEach(sl => cols.push({ d, sl })); });
+      if (D.length) { if (!first || D[0] < first) first = D[0]; if (D.at(-1) > last) last = D.at(-1); }
+      const head = ['樓層','房間','種類','大小'].concat(cols.length ? cols.map(c => c.gap ? `空 ${c.gap} 天` : zh(c.d)+' '+SLOTS.find(x => x[0] === c.sl)[1]) : ['目前沒有租借紀錄']);
+      const cells = U.map(u => cols.map(c => c.gap ? null : at[c.d+'|'+c.sl+'|'+u.id] || null));
+      const rows = U.map((u,r) => [u.floor, u.id, kindZh(u.kind), u.ping ? Math.round(u.ping)+'坪' : u.th+'人'].concat(cols.length ? cells[r].map(b => b ? b.org + (b.status==='hold' ? '（保留）' : b.status==='sold' && b.org !== '售完' ? '（售完）' : '') : '') : ['']));
+      const ws = XLSX.utils.aoa_to_sheet([['顏色說明', PAY.taitra[0], PAY.ext[0], '還沒標'], head].concat(rows)); ws['!cols'] = [{wch:10},{wch:14},{wch:14},{wch:10}].concat(head.slice(4).map((_,i) => ({wch: cols[i]?.gap ? 6 : cols.length ? 14 : 20}))); ws['!merges'] = [];
+      const A = (r,c) => XLSX.utils.encode_cell({ r, c });
+      ['FFFFFF', PAY.taitra[1], PAY.ext[1], NOPAY].forEach((rgb,c) => paint(ws[A(0,c)], rgb));
+      head.forEach((_,c) => { const x = ws[A(1,c)]; if (x) x.s = { font:{ bold:true, color:{ rgb:'FFFFFF' } }, fill:{ fgColor:{ rgb:'1F2F44' } }, alignment:{ horizontal:'center', vertical:'center', wrapText:true }, border:bd }; });
+      rows.forEach((row,r) => row.forEach((_,c) => { const x = ws[A(r+2,c)] || (ws[A(r+2,c)] = { t:'s', v:'' }); x.s = { alignment:{ horizontal:c<2?'left':'center', vertical:'center', wrapText:true }, border:bd, font:{ bold:c===1 }, ...(cols[c-4]?.gap ? { fill:{ fgColor:{ rgb:'8C8C88' } } } : {}) }; }));
+      /* 同一單位、同一狀態、同樣誰付錢，連在一起的格子合併成一大塊；顏色看誰付錢 */
+      const key = b => b ? b.org + '|' + b.status + '|' + (b.pay||'') : '', used = new Set(), C0 = 4;
       for (let r = 0; r < cells.length; r++) for (let c = 0; c < cells[r].length; c++) {
         const b = cells[r][c]; if (!b || used.has(r+','+c)) continue; const k = key(b);
         let w = 1; while (c+w < cells[r].length && !used.has(r+','+(c+w)) && key(cells[r][c+w]) === k) w++;
         let h = 1; while (r+h < cells.length && U[r+h].floor === U[r].floor && Array.from({length:w}, (_,i) => c+i).every(cc => !used.has((r+h)+','+cc) && key(cells[r+h][cc]) === k)) h++;
         for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) used.add((r+i)+','+(c+j));
-        if (w > 1 || h > 1) ws['!merges'].push({ s:{ r:r+1, c:c+C0 }, e:{ r:r+h, c:c+w-1+C0 } });
-        const fill = b.status === 'hold' ? 'FCE7B2' : b.status === 'sold' ? 'D9D9D6' : xlsColor(b.org), dark = b.status === 'ok' && xlsDark(b.org);
-        for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) { const x = ws[A(r+1+i, c+C0+j)]; x.s = { ...x.s, fill:{ fgColor:{ rgb:fill } }, font:{ bold:true, color:{ rgb: dark ? 'FFFFFF' : '1F2F44' } } }; }
+        if (w > 1 || h > 1) ws['!merges'].push({ s:{ r:r+2, c:c+C0 }, e:{ r:r+h+1, c:c+w-1+C0 } });
+        for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) paint(ws[A(r+2+i, c+C0+j)], PAY[b.pay]?.[1] || NOPAY);
       }
       XLSX.utils.book_append_sheet(wb, ws, HALLS[h].name+' 一覽');
     }
     list.sort((a,b) => a.開始 < b.開始 ? -1 : a.開始 > b.開始 ? 1 : a.館別 < b.館別 ? -1 : 1);
-    const ws2 = XLSX.utils.json_to_sheet(list.length ? list : [{ 館別:'', 單位:'（沒有租借紀錄）' }]); ws2['!cols'] = [{wch:8},{wch:22},{wch:20},{wch:11},{wch:11},{wch:12},{wch:8},{wch:11},{wch:24}];
+    const ws2 = XLSX.utils.json_to_sheet(list.length ? list : [{ 館別:'', 單位:'（沒有租借紀錄）' }]); ws2['!cols'] = [{wch:8},{wch:22},{wch:20},{wch:11},{wch:11},{wch:12},{wch:8},{wch:14},{wch:11},{wch:24}];
+    list.forEach((o,i) => ['B','H'].forEach(c => paint(ws2[c+(i+2)], Object.values(PAY).find(p => p[0] === o.誰付錢)?.[1] || NOPAY)));
     XLSX.utils.book_append_sheet(wb, ws2, '全部租借清單');
-    XLSX.writeFile(wb, `會議室租借_${from}_起${days.length}天.xlsx`); toast('✓ 已匯出 Excel（南一、南二都在裡面）');
+    XLSX.writeFile(wb, first ? `會議室租借_${first}_到_${last}.xlsx` : '會議室租借.xlsx'); toast('✓ 已匯出 Excel（南一、南二都在裡面）');
   } catch (e) { console.error(e); toast('匯出失敗：' + (e.message || '請確認網路')); }
   btn.disabled = false; btn.textContent = '⬇ 匯出 Excel';
 };
