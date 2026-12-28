@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V22</title>
+<title>會議室租借一覽表 V25</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -61,11 +61,18 @@
   .bk small{ font-weight:500; font-size:11.5px; opacity:.9; }
   .bk.ok{ background:var(--navy); color:#fff; }
   .bk.hold{ background:repeating-linear-gradient(45deg,var(--hold) 0 6px,var(--hold2) 6px 12px); color:var(--hold-ink); }
+  .n4{ display:block; max-width:4.45em; } td[colspan="1"] .bk{ padding:3px 0; } /* 單位名稱滿四個字才換行 */
   .bk em,.rmx em{ font-style:normal; font-size:11px; font-weight:800; line-height:1.3; } .bk:not(.ok) em,.rmx.hold em{ border-radius:4px; padding:1px 6px; color:#fff; margin-top:1px; }
   .c-taitra,.bk.p-taitra,.rmx.p-taitra,.pin.p-taitra:not(.sel),.bk:not(.ok) em.taitra,.rmx.hold em.taitra{ background:#1b63b5 !important; color:#fff !important; } .c-ext,.bk.p-ext,.rmx.p-ext,.pin.p-ext:not(.sel),.bk:not(.ok) em.ext,.rmx.hold em.ext{ background:#cc5f00 !important; color:#fff !important; }
-  #laypop{ position:fixed; z-index:40; display:none; width:min(540px,calc(100vw - 24px)); background:#fff; border:2px solid var(--navy); border-radius:10px; padding:10px 12px; box-shadow:0 12px 36px rgba(0,0,0,.4); pointer-events:none; color:var(--ink); }
-  #laypop b.h{ font-size:18px; color:var(--navy); margin-right:8px; } #laypop .t{ font-size:13px; color:var(--navy2); } #laypop .n{ display:flex; flex-wrap:wrap; gap:5px; margin:7px 0; } #laypop .n span{ background:#efe9dc; border-radius:5px; padding:3px 8px; font-size:13px; font-weight:700; } #laypop .n b{ color:var(--danger); }
-  #laypop img{ display:block; margin:0 auto; max-width:100%; height:min(500px,calc(100vh - 150px)); object-fit:contain; } #laypop .w{ font-size:12.5px; color:var(--navy2); }
+  #laypop{ position:fixed; z-index:40; display:none; width:min(680px,calc(100vw - 24px)); background:#fff; border:2px solid var(--navy); border-radius:11px; padding:10px 12px 12px; box-shadow:0 12px 36px rgba(0,0,0,.4); color:var(--ink); }
+  #laypop b.h{ font-size:18px; color:var(--navy); margin-right:8px; } #laypop .t,#laypop .w{ font-size:13px; color:var(--navy2); }
+  #lpbig{ position:relative; height:min(360px,calc(100vh - 230px)); min-height:180px; margin:8px 0; border-radius:8px; overflow:hidden; background:linear-gradient(#dfe7ee,#f4f1ea); cursor:grab; touch-action:none; } #lpbig canvas,#lpbig img{ position:absolute; inset:0; width:100%; height:100%; } #lpbig img{ object-fit:contain; background:#fff; }
+  #lpbig .cap{ position:absolute; left:10px; top:8px; z-index:2; background:var(--navy); color:#fff; font-weight:800; font-size:17px; border-radius:7px; padding:5px 12px; pointer-events:none; } #lpbig .cap b{ color:#ffd24d; font-size:24px; margin:0 3px; } #lpbig .load{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--navy2); font-size:14px; }
+  #lpth{ display:grid; grid-template-columns:repeat(6,1fr); gap:6px; } #lpth button{ font:inherit; font-size:13px; font-weight:700; color:var(--navy); background:#f7f4ee; border:2px solid var(--line); border-radius:8px; padding:3px; cursor:pointer; line-height:1.3; } #lpth button.on{ border-color:var(--gold); background:#fff3d3; }
+  #lpth canvas,#lpth img{ display:block; width:100%; aspect-ratio:3/2; object-fit:contain; border-radius:5px; background:#e9ecec; margin-bottom:3px; } #lpth b{ display:block; color:var(--danger); font-size:15px; }
+  #laypop.dock{ position:absolute; left:12px !important; top:12px !important; z-index:14; width:min(440px,46%); max-height:calc(100% - 24px); overflow:auto; cursor:default; border-color:#ffd24d; border-width:3px; } #laypop.dock #lpbig{ height:min(250px,30vh); min-height:130px; } #laypop.dock #lpth{ grid-template-columns:repeat(3,1fr); } #laypop.dock #lpth canvas,#laypop.dock #lpth img{ aspect-ratio:2/1; }
+  #lpx{ float:right; border:0; background:var(--navy); color:#fff; font:inherit; font-size:13px; font-weight:700; border-radius:6px; padding:4px 10px; cursor:pointer; }
+  @media (max-width:760px){ #laypop.dock{ width:auto; left:8px !important; right:8px; top:auto !important; bottom:58px; padding:7px 8px; } #laypop.dock #lpbig,#laypop.dock .w,#laypop.dock #lpth [data-k="5"]{ display:none; } #laypop.dock #lpth{ grid-template-columns:repeat(5,1fr); margin-top:6px; gap:4px; } #laypop.dock #lpth button{ font-size:11.5px; } #laypop.dock b.h{ font-size:15px; } }
   .bk.late{ outline:2px solid var(--danger); outline-offset:-2px; }
 
   .g tr.sec td,.g tr.sec th{ font-weight:800; font-size:12.5px; padding:7px 2px; text-align:center; color:#fff; border-right-color:rgba(255,255,255,.3); }
@@ -108,7 +115,7 @@
   .d3top .seg{ width:auto; border-color:#d8b25f; } .d3top .seg button{ padding:9px 14px; } .d3top .seg button.on{ background:#d8b25f; color:var(--navy); }
   .d3top span{ font-size:12.5px; color:#c9d6e3; }
   #d3info{ border-radius:0 0 11px 11px; } #d3box{ position:relative; height:min(78vh,760px); min-height:480px; touch-action:pan-y; cursor:grab; user-select:none; -webkit-user-select:none; overflow:hidden; }
-  #d3box canvas{ display:block; width:100%; height:100%; }
+  #d3box>canvas{ display:block; width:100%; height:100%; }
   #d3msg{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:15px; color:#c9d6e3; }
   .pin{ position:absolute; left:0; top:0; border:0; font-family:inherit; font-size:14px; font-weight:800; line-height:1.15; padding:3px 7px; border-radius:6px; cursor:pointer; white-space:nowrap; text-align:center; z-index:2; box-shadow:0 2px 7px rgba(0,0,0,.4); }
   .pin small{ display:block; font-size:11px; font-weight:600; max-width:var(--mw,60px); overflow:hidden; text-overflow:ellipsis; }
@@ -166,7 +173,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V22</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V25</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -291,6 +298,31 @@ const LAY = N2 ? {} : {
 };
 /* 打通後的排法人數（同上） */
 if (!N2) Object.assign(LAY, { '402ab':[234,144,108,56,42],'402bc':[234,144,108,56,42],'402abc':[396,224,168,80,62],'504ab':[336,216,144,64,48],'504bc':[312,216,128,64,48],'504abc':[504,360,224,84,68],'505ab':[336,216,144,64,48],'505bc':[312,216,128,64,48],'505abc':[504,360,224,84,68] });
+/* 官網配置圖的實際排法（公尺）。s：房間[離布幕方向的長, 寬]；t 劇院型：每一塊[[排數, 一排幾人],…]，中間是走道；d 標準型：每條長桌[一側幾人,…]（陣列＝中間有走道分兩段）；
+   c 教室型：每一塊裡每一直行有幾張桌（一桌 2 人）；o 口字型、u 馬蹄型：[長邊幾人, 短邊幾人] */
+const PL4 = (n) => [[n,n],[n,n]], PLANS = N2 ? {} : (() => {
+  const A = { s:[18.5,9.8], t:[[[15,6]],[[15,5]]], d:[20,20,20], c:PL4(10), o:[16,6], u:[16,6] }, Bc = { ...A, s:[19,8.6], t:[[[15,5]],[[15,5]]] }, b2 = { s:[13.8,9.2], t:[[[10,5]],[[10,6]]], d:[12,12,12], c:PL4(7), o:[12,6], u:[10,6] };
+  const ab4 = { s:[17.7,13.8], t:[[[13,9]],[[13,9]]], d:[18,18,18,18], c:[[9,9],[9,9],[9,9]], o:[18,10], u:[16,10] }, ab5 = { s:[18,18.5], t:[[[14,12]],[[14,12]]], d:[18,18,18,18,18,18], c:[[9,9],[9,9],[9,9],[9,9]], o:[16,16], u:[16,16] }, bc5 = { ...ab5, t:[[[13,12]],[[13,12]]], c:[[8,8],[8,8],[8,8],[8,8]] };
+  return { '401':{ s:[20.2,18.6], t:[[[16,12]],[[16,12]]], d:Array(6).fill([9,9]), c:[[9,9],[9,9],[9,9],[9,9]], o:[20,16], u:[18,16] }, '402a':{ ...b2, t:[[[10,5]],[[10,5]]] }, '402b':b2, '402c':b2,
+    '403':{ s:[17.3,8.8], t:[[[13,5]],[[9,5],[5,3]]], d:[16,18,12], c:[[9,9],[10,6]], o:[16,6], u:[14,6] }, '404':{ s:[12,8.6], t:[[[9,5]],[[9,5]]], d:[12,12,12], c:PL4(6), o:[12,6], u:[9,6] },
+    '500':{ s:[16,8], t:[[[14,5]],[[14,5]]], d:[[10,10],[10,10],[8,10]], c:PL4(9), o:[20,6], u:[20,6] }, '501':{ s:[15,8.6], t:[[[11,5]],[[10,5]]], d:[14,14,14], c:PL4(7), o:[12,6], u:[12,6] },
+    '502':{ s:[15.5,8.8], t:[[[9,5]],[[10,5]]], d:[10,10,14], c:[[5],[6],[6]], o:[10,6], u:[10,6] }, '503':{ s:[15.5,9], t:[[[10,6]],[[10,5]]], d:[14,14,14], c:PL4(7), o:[12,6], u:[12,6] },
+    '504a':A,'504b':Bc,'504c':Bc,'505a':A,'505b':Bc,'505c':Bc,'506':A,'507':A,'402ab':ab4,'402bc':ab4,'504ab':ab5,'504bc':bc5,'505ab':ab5,'505bc':bc5 }; })();
+/* 算出每張椅子、每張桌子的位置：a＝離布幕幾公尺，b＝橫向幾公尺，f＝人面向哪邊（0 面向布幕、1 背對布幕、2 面向 b 小的那邊、3 面向 b 大的那邊） */
+function layout(key, k){
+  const P = PLANS[key], [L,W] = P.s, F = 2.7, room = L-F-.7, ch = [], tb = [], sit = (a,b,f) => ch.push({ a, b, f }), desk = (a,b,la,lb) => tb.push({ a, b, la, lb });
+  if (k === 0) { const wd = P.t.map(x => Math.max(...x.map(y => y[1]))), R = Math.max(...P.t.map(x => x.reduce((t,y) => t+y[0], 0))), pa = Math.min(1, room/(R-1)), sum = wd.reduce((t,x) => t+x, 0), gap = 1.3, pb = Math.min(.62, (W-1-gap*(wd.length-1))/sum); let b = (W-sum*pb-gap*(wd.length-1))/2;
+    P.t.forEach((bl,i) => { let q = 0; bl.forEach(([rs,n]) => { for (let x = 0; x < rs; x++, q++) for (let y = 0; y < n; y++) sit(F+q*pa, b+(y+.5)*pb, 0); }); b += wd[i]*pb+gap; }); }
+  else if (k === 1) { const ln = P.d.map(x => [].concat(x)), mx = Math.max(...ln.map(x => x.reduce((t,y) => t+y, 0))), sg = Math.max(...ln.map(x => x.length))-1, gap = 1.3, p = Math.min(.7, (room-gap*sg)/mx), pb = Math.min(2.9, (W-.6)/ln.length);
+    ln.forEach((x,i) => { const b = W/2+(i-(ln.length-1)/2)*pb; let a = F-.3; x.forEach((n,j) => { desk(a+n*p/2, b, n*p, .6); for (let y = 0; y < n; y++) { sit(a+(y+.5)*p, b-.62, 3); sit(a+(y+.5)*p, b+.62, 2); } a += (sg ? Math.max(...ln.map(z => z[j]||0)) : n)*p+gap; }); }); }
+  else if (k === 2) { const cols = P.c.flat().length, R = Math.max(...P.c.flat()), gap = Math.min(1.3, (W-.6-cols*1.4)/Math.max(1, P.c.length-1)), pa = Math.min(1.55, (room-.6)/(R-1)); let b = (W-cols*1.4-gap*(P.c.length-1))/2;
+    P.c.forEach(bl => { bl.forEach(n => { for (let x = 0; x < n; x++) { const a = F+x*pa; desk(a, b+.7, .5, 1.36); sit(a+.58, b+.36, 0); sit(a+.58, b+1.04, 0); } b += 1.4; }); b += gap; }); }
+  else { const [n,m] = k === 3 ? P.o : P.u, p = Math.min(.7, (room-.9)/n), pb = Math.min(.7, (W-2.6)/m), la = n*p, lb = m*pb, a0 = Math.max(F, (L+.6-la)/2), b0 = (W-lb)/2;
+    for (const [b,o,f] of [[b0,-.62,3],[b0+lb,.62,2]]) { desk(a0+la/2, b, la, .6); for (let i = 0; i < n; i++) sit(a0+(i+.5)*p, b+o, f); }
+    for (const [a,o,f] of (k === 3 ? [[a0,-.62,1],[a0+la,.62,0]] : [[a0+la,.62,0]])) { desk(a, W/2, .6, lb+.6); for (let i = 0; i < m; i++) sit(a+o, b0+(i+.5)*pb, f); } }
+  return { L, W, ch, tb };
+}
+const load3 = () => import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js');
 const layKey = ids => { const k = ids.length > 1 ? ids[0].slice(0,3) + ids.map(x => x.slice(3)).join('') : ids[0]; return LAY[k] ? k : ''; };
 const layImg = k => /abc$/.test(k) ? '' : 'https://www.tainex.com.tw/assets/img/legacy/room_info/'+k+'.jpg'; // 官網配置圖；全室官網沒有放圖
 const KINDS = [['room','會議室'],['multi','多功能場地'],['vip','貴賓室']];
@@ -328,6 +360,7 @@ const slotZh = a => SLOTS.every(s => a.includes(s[0])) ? '全天' : SLOTS.filter
 const rangeZh = b => b.start === b.end ? zh(b.start) : zh(b.start) + '–' + zh(b.end);
 const stZh = b => b.status === 'hold' ? '（保留中）' : b.status === 'sold' ? (b.org === '售完' ? '' : '（售完）') : '（已確定）';
 const PAY = { taitra:['貿協付錢','BCD9F5'], ext:['外部單位付錢','FAC898'] }, payZh = b => PAY[b.pay]?.[0] || '', payC = b => b && b.status === 'ok' && PAY[b.pay] ? 'p-'+b.pay : '', payTag = b => PAY[b.pay] ? `<em class="${b.pay}">${b.pay === 'ext' ? '外部付' : '貿協付'}</em>` : ''; // 誰付錢：[名稱, Excel 色塊]
+const org4 = o => `<span class="n4">${esc(o).replace(/\s*([(（])/g, '<br>$1').replace(/^<br>/, '')}</span>`; // 括號另起一行
 const isLate = b => b.status === 'hold' && b.until && b.until < todayIso();
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',3000); }
 function groupUnits(units){ // 依大房分組，並算出名稱與人數
@@ -393,7 +426,6 @@ const fit = () => phone.matches ? 1 : Math.max(2, Math.min(7, Math.floor((docume
 let ndays = (() => { try { return Math.min(45, Math.max(0, parseInt(localStorage.getItem('mrDays')) || 0)); } catch(_) { return 0; } })(); // 0＝自動（螢幕放得下幾天）
 const span = () => view === 'plan' ? 1 : (ndays || exSpan() || fit()); // 沒自己設天數：有展覽就看整段（含進出場），沒有就看螢幕放得下的
 function render(){
-  Tip.hide();
   $('view').className = '';
   { const n = ndays || exSpan() || fit(); $('v-week').textContent = n === 7 ? '一週' : n === 1 ? '一天' : n+' 天'; } if (document.activeElement !== $('ndays')) $('ndays').value = ndays || '';
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
@@ -414,7 +446,7 @@ const newSec = r => !r || UNITS[r-1].kind !== UNITS[r].kind, newFl = r => newSec
 function renderWeek(){
   const days = Array.from({length:span()}, (_,i) => addDays(from,i)), ix = buildIndex(days[0], days.at(-1));
   const cols = days.flatMap(d => SK.map(s => [d,s])), key = (c,u) => cols[c][0]+'|'+cols[c][1]+'|'+u.id;
-  let h = `<div class="card wkc"><table class="g wk" style="min-width:${152+days.length*NS*60}px"><thead><tr class="dt"><th class="rm" rowspan="2">房號<small>大小</small></th>` +
+  let h = `<div class="card wkc"><table class="g wk" style="min-width:${152+days.length*NS*62}px"><thead><tr class="dt"><th class="rm" rowspan="2">房號<small>大小</small></th>` +
     days.map(d => `<th colspan="${NS}" class="dayend ${d===todayIso()?'today':''} ${inEx(d)?'ex':inIn(d)?'exin':inOut(d)?'exout':''}">${zh(d)}${d===todayIso()?' 今天':''}${inEx(d)?`<small>展覽第 ${dayDiff(EX.start,d)+1} 天</small>`:inIn(d)?`<small>進場第 ${dayDiff(EX.inS,d)+1} 天</small>`:inOut(d)?`<small>出場第 ${dayDiff(addDays(exEnd(),1),d)+1} 天</small>`:''}</th>`).join('') + '</tr><tr class="sl">' +
     cols.map((_,i) => `<th class="${i%NS===NS-1?'dayend':''}">${SLOTS[i%NS][1]}</th>`).join('') + '</tr></thead><tbody>';
   const done = new Set();
@@ -432,7 +464,7 @@ function renderWeek(){
       while (UNITS[r+k] && UNITS[r+k].grp === u.grp && same(UNITS[r+k])) k++;
       for (let i=0;i<k;i++) for (let j=0;j<w;j++) done.add((r+i)+','+(c+j));
       const b = B[id], sub = [k>1 ? groupUnits(UNITS.slice(r,r+k).map(x=>x.id))[0].name : '', b.status==='hold' ? (isLate(b) ? '保留已過期' : b.until ? '保留到 '+md(b.until) : '保留中') : b.status==='sold' && b.org!=='售完' ? '售完' : '', w>1 ? b.note : ''].filter(Boolean).join(' · ');
-      h += `<td class="b ${(c+w)%NS===0?'dayend':''}" colspan="${w}" rowspan="${k}" data-u="${u.id}" data-d="${d}" data-s="${s}"><div class="bk ${b.status} ${payC(b)} ${isLate(b)?'late':''}" tabindex="0" draggable="true" data-id="${esc(id)}" title="${esc(titleOf(b))}">${esc(b.org)}${sub?`<small>${esc(sub)}</small>`:''}${payTag(b)}</div></td>`;
+      h += `<td class="b ${(c+w)%NS===0?'dayend':''}" colspan="${w}" rowspan="${k}" data-u="${u.id}" data-d="${d}" data-s="${s}"><div class="bk ${b.status} ${payC(b)} ${isLate(b)?'late':''}" tabindex="0" draggable="true" data-id="${esc(id)}" title="${esc(titleOf(b))}">${w === 1 ? org4(b.org) : esc(b.org)}${sub?`<small>${esc(sub)}</small>`:''}${payTag(b)}</div></td>`;
     }
     h += '</tr>';
   });
@@ -530,7 +562,7 @@ function renderPlan(){
     for (let i=0;i<us.length;) { // 同一筆租借打通的隔間畫成一大間
       const u = us[i], id = at(u), b = B[id]; let k = 1; if (id) while (us[i+k] && us[i+k].grp === u.grp && at(us[i+k]) === id) k++;
       const ps = us.slice(i,i+k).map(x => POS[x.id]), p = [Math.min(...ps.map(q=>q[0])), Math.max(...ps.map(q=>q[1])), Math.min(...ps.map(q=>q[2])), Math.max(...ps.map(q=>q[3]))], nm = u.sn || groupUnits(us.slice(i,i+k).map(x=>x.id))[0].name, rk = layKey(us.slice(i,i+k).map(x=>x.id)), tip = t => rk ? `data-r="${rk}" data-tip="${esc(t)}"` : `title="${esc(t)}"`, so = b && look(u,b,from) === 'sold' && b.org !== '售完' ? '<br>售完' : '';
-      h += b ? `<div class="rmx k-${u.kind} ${mu(u)} ${look(u,b,from)} ${payC(b)}" tabindex="0" data-id="${esc(id)}" style="${css(f,p)}" ${tip(titleOf(b))}><b>${nm}</b><span>${esc(b.org)}${so}</span>${payTag(b)}</div>`
+      h += b ? `<div class="rmx k-${u.kind} ${mu(u)} ${look(u,b,from)} ${payC(b)}" tabindex="0" data-id="${esc(id)}" style="${css(f,p)}" ${tip(titleOf(b))}><b>${nm}</b>${org4(b.org)}${so ? '<span>'+so.replace('<br>','')+'</span>' : ''}${payTag(b)}</div>`
         : `<div class="rmx k-${u.kind} ${mu(u)} free" tabindex="0" data-u="${u.id}" data-d="${from}" data-s="${pslot}" style="${css(f,p)}" ${tip('空，'+sizeZh(u))}>${p[1]-p[0] < 25 ? `<b style="font-size:10px;white-space:nowrap">${nm}</b>` : `<b>${nm}</b>空`}</div>`;
       i += k;
     }
@@ -565,7 +597,7 @@ const D3 = (() => {
     const u = un(sel), id = IX.get(from+'|'+pslot+'|'+sel), b = B[id];
     q('#d3info').innerHTML = `<b>${sel}</b><span><i class="kind ${u.kind}" style="font-style:normal">${kindZh(u.kind)}</i>　${u.floor}，${WHERE[sel]}<br>${zh(from)} ${slotZh([pslot])}：${b ? esc(b.org)+stZh(b)+(SO.has(sel)?'，展期已售完':'') : '空，'+sizeZh(u)}</span>` +
       (b ? `<button class="btn" data-id="${esc(id)}">修改</button>` : `<button class="btn" data-u="${sel}" data-d="${from}" data-s="${pslot}">登記這間</button>`) +
-      (LAY[sel] ? `<div class="lays"><span>可以這樣排（點一下看座位）：</span>${LAYN.map((n,i) => `<button class="lay ${i===layK?'on':''}" data-lay="${i}">${n}<b>${LAY[sel][i]} 人</b></button>`).join('')}<span class="lhint">再點一次這間會議室就取消</span></div>` : '');
+      '';
   }
   function setCat(k){ // 亮出整個分類，其他房間變淡
     cat = cat === k ? '' : k; sel = ''; keepV = null; zm = 1; py = px = 0; if (cat && only && !UNITS.some(u => u.kind === cat && u.floor === only)) only = ''; info(); aim(); paint(); seats(); go(); }
@@ -577,7 +609,7 @@ const D3 = (() => {
 
   async function start(){
     if (started) return; started = true;
-    try { T = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'); build(); ready = true; q('#d3msg').remove(); size(); Object.assign(cur, goal); if (!still) { cur.az = -.7; cur.d = goal.d*1.4; } t0 = performance.now(); paint(); seats(); go(); }
+    try { T = await load3(); build(); ready = true; q('#d3msg').remove(); size(); Object.assign(cur, goal); if (!still) { cur.az = -.7; cur.d = goal.d*1.4; } t0 = performance.now(); paint(); seats(); go(); }
     catch (e) { console.error(e); q('.d3side').remove(); q('#d3msg').textContent = '這台裝置開不了 3D 圖，請看下面的平面圖。'; box.style.height = '90px'; box.style.minHeight = '0'; }
   }
   function build(){
@@ -659,7 +691,7 @@ const D3 = (() => {
     const lim = only ? 5 : GAP*(N2 ? 2.2 : 1.8); px = zm > 1 ? Math.max(-15, Math.min(15, px)) : 0; goal.el = small ? (only ? 1.08 : .8) : only ? .84 : .74; py = Math.max(-lim, Math.min(lim, py));
     goal.d = Math.max((small?20:21.5)/2/t/asp + 3, (N2 ? (only ? 15 : small ? 56 : 50) : (only ? 8.4 : small ? 22 : 19.4))/2/t + 3) / zm;
     goal.sx = small ? 1 : Math.max(1, Math.min(1.75, goal.d*zm*2*t*asp*.8/20)); goal.x = (zm > 1 && sel ? rooms[sel].position.x*goal.sx*(1-1/zm)*1.2 : 0) + px; goal.y = (only ? Y(only)+.3 : GAP*(FLOORS.length-1)/2+.5) + py; goal.z = only === '5F' ? -.3 : only ? -1 : -.8;
-    if (sel && LAY[sel] && keepV) { const o = rooms[sel]; goal.x = o.position.x*goal.sx + px; goal.z = o.position.z; goal.y = Y(un(sel).floor) + py; goal.el = small ? 1.15 : 1.0; } /* 看座位：鏡頭對準那間、從上面看 */
+    if (sel && LAY[sel] && keepV) { const o = rooms[sel]; goal.x = o.position.x*goal.sx + px; goal.z = o.position.z; goal.y = Y(un(sel).floor) + py; goal.el = small ? 1.15 : 1.0; if (small) goal.z += goal.d*.07; else goal.x -= Math.min(440, box.clientWidth*.46)/box.clientHeight*goal.d*t; } /* 讓出左邊給排法視窗 */ /* 看座位：鏡頭對準那間、從上面看 */
   }
   function paint(){
     if (!ready) return; for (const f of FLOORS) G[f].visible = !only || only === f;
@@ -669,47 +701,23 @@ const D3 = (() => {
   }
   /* 座位：照選的排法，在那間會議室裡擺出坐著的人、桌子和布幕 */
   let layK = 0, SEAT = null;
-  function seatPlan(k, N, La, Lb){ // a：離布幕多遠（0～1），b：橫向（0～1）
-    const ch = [], tb = [], A0 = .17, A1 = .95, B0 = .07, B1 = .93, gap = .07;
-    if (k === 1) { // 標準型：長桌順著房間擺，兩邊面對面坐（跟官網圖一樣）
-      const r = Math.max(2, Math.round(Math.sqrt(.16*N*Lb/La))), n = Math.ceil(N/r/2), st = (A1-A0)/n, rp = (B1-B0)/r; let left = N;
-      for (let i = 0; i < r; i++) { const c = B0 + (i+.5)*rp, m = Math.min(left, n*2); left -= m; for (let j = 0; j < m; j++) ch.push([A0 + ((j>>1)+.5)*st, c + (j%2 ? 1 : -1)*rp*.24]); tb.push([A0, c, Math.ceil(m/2)*st, 'v']); }
-      return { ch, tb, d:st };
-    }
-    if (k === 0 || k === 2) { // 劇院型、教室型：一排一排面向布幕，中間一條走道
-      const pitchA = k === 0 ? 1 : 2.1, A = (A1-A0)*La, B = (B1-B0-gap)*Lb;
-      let c = Math.max(2, Math.round(Math.sqrt(N*B/(A/pitchA)))); if (c % 2) c++; if (k === 2 && c % 4) c += 4 - c % 4; const r = Math.ceil(N/c), half = c/2;
-      const bx = j => j < half ? B0 + (j+.5)/half*(.5-gap/2-B0) : .5+gap/2 + (j-half+.5)/half*(B1-.5-gap/2);
-      for (let i = 0, n = 0; i < r && n < N; i++) { const a = A0 + (i+.6)/r*(A1-A0); for (let j = 0; j < c && n < N; j++, n++) ch.push([a, bx(j)]);
-        if (k) { const ta = a - .42/r*(A1-A0); for (let j = 0; j < c; j += 2) { const b0 = bx(j), b1 = bx(j+1), m = (b1-b0)*.55; tb.push([ta, b0-m*.5, b1-b0+m]); } } }
-      return { ch, tb, d:(A1-A0)/r };
-    }
-    // 口字型、馬蹄型：中間一圈桌子，人坐外圈（馬蹄型靠布幕那邊不放）
-    const a0 = .3, a1 = .88, b0 = .2, b1 = .8, sides = k === 3 ? ['f','r','b','l'] : ['r','b','l'], len = { f:(b1-b0)*Lb, b:(b1-b0)*Lb, l:(a1-a0)*La, r:(a1-a0)*La }, tot = sides.reduce((t,x) => t+len[x], 0), o = .05;
-    sides.forEach(sd => { const n = Math.max(1, Math.round(N*len[sd]/tot)); for (let i = 0; i < n; i++) { const t = (i+.5)/n;
-      ch.push(sd==='f' ? [a0-o, b0+t*(b1-b0)] : sd==='b' ? [a1+o, b0+t*(b1-b0)] : sd==='l' ? [a0+t*(a1-a0), b0-o] : [a0+t*(a1-a0), b1+o]); }
-      tb.push(sd==='f' ? [a0, b0, b1-b0, 'h'] : sd==='b' ? [a1, b0, b1-b0, 'h'] : sd==='l' ? [a0, b0, a1-a0, 'v'] : [a0, b1, a1-a0, 'v']); });
-    return { ch:ch.slice(0, N), tb, d:Math.min(len.l/ (N/4+1), .08) };
-  }
   function seats(){
     if (SEAT) { SEAT.parent && SEAT.parent.remove(SEAT); SEAT.traverse(o => { o.geometry && o.geometry.dispose(); }); SEAT = null; }
-    if (!ready || !sel || !LAY[sel]) return; const N = LAY[sel][layK], u = un(sel), [l,r,t,b] = tf(u.floor, POS[sel]), sx = cur.sx;
+    if (!ready) return; if (!sel || !LAY[sel]) { Tip.unpin(); return; } Tip.pin(sel, box); const u = un(sel), [l,r,t,b] = tf(u.floor, POS[sel]), sx = cur.sx;
     const x0 = X(l)*sx, x1 = X(r)*sx, z0 = Z(t), z1 = Z(b), W = x1-x0, D = z1-z0, alongX = W >= D, La = alongX ? W : D, Lb = alongX ? D : W;
-    const P = seatPlan(layK, N, La, Lb), at = (a,c) => alongX ? [x0 + a*W, z0 + c*D] : [x0 + c*W, z0 + a*D], g = new T.Group(); g.userData.sx = sx;
-    const pitch = Math.min(P.d*La, Lb*.86/Math.max(2, Math.sqrt(N))), sc = Math.max(.28, Math.min(.9, pitch/.17));
+    const P = layout(sel, layK), ma = La/P.L, mb = Lb/P.W, at = (a,c) => alongX ? [x0 + a*ma, z0 + c*mb] : [x0 + c*mb, z0 + a*ma], g = new T.Group(); g.userData.sx = sx;
+    const sc = Math.max(.28, Math.min(.9, (layK ? .7 : .6)*Math.min(ma, mb)/.17));
     const bodyG = new T.CylinderGeometry(.055*sc,.07*sc,.2*sc,8); bodyG.translate(0,.1*sc,0); const headG = new T.SphereGeometry(.055*sc,10,8); headG.translate(0,.26*sc,0);
     const tones = [0x2f4f6f,0x3b3b3b,0x6b2737,0x1f5f5b,0x8a6a3a,0x4a3f6b,0x22577a,0x7a7f86], bodies = new T.InstancedMesh(bodyG, new T.MeshStandardMaterial({ roughness:.7 }), P.ch.length), heads = new T.InstancedMesh(headG, new T.MeshStandardMaterial({ color:0xf1c9a5, roughness:.6 }), P.ch.length), dm = new T.Object3D(), cl = new T.Color();
-    P.ch.forEach(([a,c],i) => { const [x,z] = at(a,c); dm.position.set(x, .02, z); dm.updateMatrix(); bodies.setMatrixAt(i, dm.matrix); heads.setMatrixAt(i, dm.matrix); bodies.setColorAt(i, cl.set(tones[i % tones.length])); });
+    P.ch.forEach(({a,b:c},i) => { const [x,z] = at(a,c); dm.position.set(x, .02, z); dm.updateMatrix(); bodies.setMatrixAt(i, dm.matrix); heads.setMatrixAt(i, dm.matrix); bodies.setColorAt(i, cl.set(tones[i % tones.length])); });
     g.add(bodies, heads);
     const tm = new T.MeshStandardMaterial({ color:0xc9a36b, roughness:.6 });
-    P.tb.forEach(([a,c,len,dir]) => { const vert = dir === 'v', th = .045*Math.max(.6, sc); let gx, gz, cx, cz; const s0 = at(a,c), s1 = vert ? at(a+len, c) : at(a, c+len);
-      cx = (s0[0]+s1[0])/2; cz = (s0[1]+s1[1])/2; gx = Math.max(th, Math.abs(s1[0]-s0[0])); gz = Math.max(th, Math.abs(s1[1]-s0[1]));
-      const m = new T.Mesh(new T.BoxGeometry(gx, .1*Math.max(.6, sc), gz), tm); m.position.set(cx, .06, cz); g.add(m); });
-    const sc0 = at(.05, .2), sc1 = at(.05, .8), scr = new T.Mesh(new T.BoxGeometry(alongX ? .04 : Math.abs(sc1[0]-sc0[0]), .32, alongX ? Math.abs(sc1[1]-sc0[1]) : .04), new T.MeshStandardMaterial({ color:0x1f8a8a, emissive:0x1f8a8a, emissiveIntensity:.35 }));
+    P.tb.forEach(({a,b:c,la,lb}) => { const [cx,cz] = at(a,c), m = new T.Mesh(new T.BoxGeometry(alongX ? la*ma : lb*mb, .1*Math.max(.6, sc), alongX ? lb*mb : la*ma), tm); m.position.set(cx, .06, cz); g.add(m); });
+    const sc0 = at(.6, P.W*.25), sc1 = at(.6, P.W*.75), scr = new T.Mesh(new T.BoxGeometry(alongX ? .04 : Math.abs(sc1[0]-sc0[0]), .32, alongX ? Math.abs(sc1[1]-sc0[1]) : .04), new T.MeshStandardMaterial({ color:0x1f8a8a, emissive:0x1f8a8a, emissiveIntensity:.35 }));
     scr.position.set((sc0[0]+sc1[0])/2, .17, (sc0[1]+sc1[1])/2); g.add(scr);
     g.position.y = Y(u.floor); scene.add(g); SEAT = g;
   }
-  host.addEventListener('click', e => { const l = e.target.closest('[data-lay]'); if (!l) return; e.stopPropagation(); layK = +l.dataset.lay; info(); seats(); go(); });
+  const setLay = k => { if (k === layK) return; layK = k; seats(); go(); };
   function size(){ if (!ready || !box.clientWidth) return; R.setSize(box.clientWidth, box.clientHeight, false); cam.aspect = box.clientWidth/box.clientHeight; cam.updateProjectionMatrix(); aim(); Object.assign(cur, { d:goal.d, x:goal.x, sx:goal.sx }); go(); }
   function put(e, v, dy, min=-999){ const s = v.clone().project(cam); e.style.transform = `translate(${Math.max(min, (s.x+1)/2*box.clientWidth).toFixed(1)}px,${((1-s.y)/2*box.clientHeight-dy).toFixed(1)}px) translate(-50%,-100%)`; }
   let idle = false, lastR = 0;
@@ -738,11 +746,11 @@ const D3 = (() => {
   document.addEventListener('visibilitychange', go);
 
   let dn = null;
-  box.onpointerdown = e => { if (!e.target.closest('.pin,.d3side')) dn = { x:e.clientX, y:e.clientY, az:goal.az, py, px, mv:false }; };
+  box.onpointerdown = e => { if (!e.target.closest('.pin,.d3side,#laypop')) dn = { x:e.clientX, y:e.clientY, az:goal.az, py, px, mv:false }; };
   let hv = 0; box.addEventListener('pointermove', e => { // 滑鼠移到 3D 的房間上，也跳出配置圖
-    if (dn || !ready || e.pointerType !== 'mouse' || e.target.closest('.pin,.d3side') || performance.now()-hv < 60) return; hv = performance.now(); const b = box.getBoundingClientRect();
+    if (dn || !ready || e.pointerType !== 'mouse' || e.target.closest('.pin,.d3side,#laypop') || performance.now()-hv < 60) return; hv = performance.now(); const b = box.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1, 1-(e.clientY-b.top)/b.height*2), cam); const h = ray.intersectObjects(UNITS.filter(u => !only || u.floor === only).map(u => rooms[u.id]), false)[0], id = h && h.object.userData.id;
-    if (id && LAY[id] && id !== sel) Tip.show(id, pins[id].dataset.tip, { left:e.clientX-20, right:e.clientX+20, top:e.clientY }); else Tip.hide(); });
+    if (id && LAY[id] && id !== sel) Tip.show(id, pins[id].dataset.tip, { left:e.clientX-20, right:e.clientX+20, top:e.clientY }); else Tip.leave(); });
   addEventListener('pointermove', e => { if (!dn) return; const dx = e.clientX-dn.x, dy = e.clientY-dn.y; if (Math.hypot(dx,dy) > 5) dn.mv = true; if (!dn.mv) return;
     if (zm > 1) px = dn.px - dx*goal.d*.00065; else goal.az = Math.max(-1.55, Math.min(1.55, dn.az - dx*.005)); py = dn.py + dy*goal.d*.00075; aim(); go(); });
   addEventListener('pointerup', e => { const d = dn; dn = null; if (!d || d.mv || !ready) return; const b = box.getBoundingClientRect();
@@ -765,7 +773,7 @@ const D3 = (() => {
   document.addEventListener('pointerdown', e => { if (list.classList.contains('show') && !e.target.closest('#d3pick')) shut(); });
   q('#d3cat').onclick = e => { const c = e.target.dataset.c; if (c) setCat(c); };
   q('#d3seg').onclick = e => { const f = e.target.dataset.f; if (f === undefined) return; only = f; zm = 1; py = px = 0; keepV = null; if (sel && (LAY[sel] || (f && un(sel).floor !== f))) sel = ''; info(); aim(); paint(); seats(); go(); };
-  return { host, update(ix){ IX = ix; info(); start(); paint(); seats(); go(); }, show(id){ keepV = null; sel = id; cat = ''; zm = 1; py = px = 0; only = ''; if (LAY[id]) { keepV = { only:'', zm:1, py:0, px:0 }; only = un(id).floor; zm = 2.8; } if (ready) aim(); } };
+  return { host, setLay, close(){ if (sel) pick(sel); }, update(ix){ IX = ix; info(); start(); paint(); seats(); go(); }, show(id){ keepV = null; sel = id; cat = ''; zm = 1; py = px = 0; only = ''; if (LAY[id]) { keepV = { only:'', zm:1, py:0, px:0 }; only = un(id).floor; zm = 2.8; } if (ready) aim(); } };
 })();
 
 /* ── 密碼 ── */
@@ -847,20 +855,60 @@ $('b-ok').onclick = () => {
 $('b-del').onclick = () => { const b = B[editId]; if (!b || !confirm(`確定刪除？刪掉就救不回來。\n${titleOf(b)}`)) return;
   run($('b-del'), async () => { await commit(editId, null); $('m-book').classList.remove('show'); toast('✓ 已刪除'); }); };
 
-/* ── 滑鼠移到南一 4F／5F 會議室：跳出官網配置圖 ── */
+/* ── 滑鼠移到南一 4F／5F 會議室：跳出 3D 排法 ── */
+const Room3 = (() => { // 會議室裡面的 3D：椅子、桌子、坐著的人、布幕
+  let T, R, scene, cam, G = null, L = 1, W = 1, az = .85, raf = 0, shape = {}, mats; const thumbs = {};
+  async function init(){ if (R) return; T = await load3(); R = new T.WebGLRenderer({ antialias:true, alpha:true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; scene = new T.Scene(); cam = new T.PerspectiveCamera(30, 1.5, .5, 200);
+    scene.add(new T.HemisphereLight(0xffffff, 0xb9a88c, 2.1)); const sun = new T.DirectionalLight(0xfff0d8, 2.2); sun.position.set(9,18,7); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; Object.assign(sun.shadow.camera, { left:-15, right:15, top:15, bottom:-15, near:1, far:50 }); scene.add(sun);
+    const bx = (w,h,d,x,y,z) => { const g = new T.BoxGeometry(w,h,d); g.translate(x,y,z); return g; }, m = (c,ro=.75) => new T.MeshStandardMaterial({ color:c, roughness:ro });
+    const torso = new T.CylinderGeometry(.13,.17,.5,10); torso.translate(0,.72,.02); const head = new T.SphereGeometry(.115,14,10); head.translate(0,1.12,0); const hair = new T.SphereGeometry(.125,14,10,0,Math.PI*2,0,Math.PI*.55); hair.translate(0,1.135,.015);
+    shape = { seat:[bx(.44,.07,.44,0,.45,0), m(0x2c5fa8)], back:[bx(.44,.46,.06,0,.74,.22), m(0x2c5fa8)], leg:[bx(.36,.42,.36,0,.21,0), m(0x8d949c,.4)], lap:[bx(.3,.13,.42,0,.54,-.12), m(0x39424e)], torso:[torso, m(0xffffff)], head:[head, m(0xf1c9a5,.6)], hair:[hair, m(0x33271f)] };
+    mats = { floor:m(0xcdbb9f,.9), wall:m(0xf3eee4), desk:m(0xb98452,.55), cloth:m(0xfaf7f0) }; }
+  const drop = o => { if (!o) return; scene.remove(o); o.traverse(x => { if (x.userData.own) { x.geometry.dispose(); if (x.material.map) { x.material.map.dispose(); x.material.dispose(); } } if (x.isInstancedMesh) x.dispose(); }); };
+  function make(key, k){ drop(G); const P = layout(key, k); L = P.L; W = P.W; G = new T.Group(); const add = (geo, mat, x, y, z) => { const o = new T.Mesh(geo, mat); o.userData.own = 1; o.position.set(x,y,z); o.receiveShadow = true; G.add(o); return o; };
+    add(new T.BoxGeometry(W,.15,L), mats.floor, 0,-.075,0);
+    add(new T.PlaneGeometry(W,3.2), mats.wall, 0,1.6,-L/2); add(new T.PlaneGeometry(L,3.2), mats.wall, -W/2,1.6,0).rotation.y = Math.PI/2; add(new T.PlaneGeometry(L,3.2), mats.wall, W/2,1.6,0).rotation.y = -Math.PI/2; // 牆只有朝裡面那一面，從外面看會自動透明
+    const c = document.createElement('canvas'); c.width = 640; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#12807f'; x.fillRect(0,0,640,300); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 92px "Noto Sans TC","Microsoft JhengHei",sans-serif'; x.fillText(LAYN[k],320,125); x.fillText(LAY[key][k]+' 人',320,240);
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const sw = Math.min(5, W*.55); add(new T.PlaneGeometry(sw,sw*300/640), new T.MeshBasicMaterial({ map:tx }), 0,1.75,-L/2+.06);
+    const tones = [0x2f4f6f,0x8a3b46,0x1f6f6a,0xc08a3e,0x5b4a86,0x3a7ca5,0x7a7f86,0xb5542f,0xe8e2d6,0x4b6b3c], d = new T.Object3D(), cl = new T.Color(), rot = [0, Math.PI, Math.PI/2, -Math.PI/2];
+    for (const n in shape) { const im = new T.InstancedMesh(shape[n][0], shape[n][1], P.ch.length); im.castShadow = im.receiveShadow = true; P.ch.forEach((q,i) => { d.position.set(q.b-W/2, 0, q.a-L/2); d.rotation.y = rot[q.f]; d.updateMatrix(); im.setMatrixAt(i, d.matrix); if (n === 'torso') im.setColorAt(i, cl.set(tones[(i*7+(i>>3)*3)%tones.length])); }); G.add(im); }
+    P.tb.forEach(q => { const t = add(new T.BoxGeometry(q.lb,.05,q.la), mats.desk, q.b-W/2,.74,q.a-L/2), u = add(new T.BoxGeometry(q.lb-.08,.68,q.la-.08), mats.cloth, q.b-W/2,.37,q.a-L/2); t.castShadow = u.castShadow = true; });
+    scene.add(G); }
+  function draw(w, h, pr){ R.setPixelRatio(pr); R.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); const el = .72, v = new T.Vector3(), at = new T.Vector3(0,.4,0), dir = new T.Vector3(Math.sin(az)*Math.cos(el), Math.sin(el), Math.cos(az)*Math.cos(el)); let lo = 5, hi = 120; // 找剛好塞滿的距離
+    for (let i = 0; i < 16; i++) { const m = (lo+hi)/2; cam.position.copy(at).addScaledVector(dir, m); cam.lookAt(at); cam.updateMatrixWorld(); let ok = true; for (const x of [-W/2,W/2]) for (const z of [-L/2,L/2]) for (const y of [0, z < 0 ? 3.2 : 0]) { v.set(x,y,z).project(cam); if (Math.abs(v.x) > .97 || Math.abs(v.y) > .95) ok = false; } if (ok) hi = m; else lo = m; }
+    cam.position.copy(at).addScaledVector(dir, hi); cam.lookAt(at); R.render(scene, cam); }
+  return { init, el:() => R.domElement,
+    thumb(key, k){ const id = key+k; if (!thumbs[id]) { const o = az; az = .85; make(key, k); draw(210, 140, 1.5); az = o; const c = thumbs[id] = document.createElement('canvas'); c.width = 315; c.height = 210; c.getContext('2d').drawImage(R.domElement, 0, 0, 315, 210); } return thumbs[id]; },
+    show(key, k, box, pop){ make(key, k); const t0 = performance.now(), pr = Math.min(devicePixelRatio, 2); cancelAnimationFrame(raf); const f = now => { const t = pop ? Math.min(1, Math.max(.02, (now-t0)/380)) : 1; G.children.forEach(o => { if (o.isInstancedMesh) o.scale.y = 1-(1-t)**3; }); if (box.clientWidth) draw(box.clientWidth, box.clientHeight, pr); if (t < 1) raf = requestAnimationFrame(f); }; f(t0); },
+    turn(dx, box){ az = Math.max(-1.3, Math.min(1.3, az - dx*.008)); if (G && box.clientWidth) draw(box.clientWidth, box.clientHeight, Math.min(devicePixelRatio, 2)); } };
+})();
 const Tip = (() => {
-  const el = $('laypop'); let key = '', tm = 0;
-  const hide = () => { clearTimeout(tm); key = ''; el.style.display = 'none'; };
-  const place = a => { const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight; const x = a.right+12+w <= W ? a.right+12 : a.left-12-w >= 0 ? a.left-12-w : W-w-8;
-    el.style.left = Math.max(8, x)+'px'; el.style.top = Math.max(8, Math.min(H-h-8, a.top-40))+'px'; };
-  function show(k, tip, rect){ const id = k+'|'+tip; if (id === key) return; hide(); key = id;
-    tm = setTimeout(() => { const src = layImg(k), nm = /[a-c]{2,}$/.test(k) ? k.slice(0,3) + (k.endsWith('abc') ? ' 全室' : k[3]+'+'+k[4]) : k;
-      el.innerHTML = `<b class="h">${nm} 可以怎麼排</b><span class="t">${esc(tip)}</span><div class="n">${LAYN.map((n,i) => `<span>${n} <b>${LAY[k][i]}</b> 人</span>`).join('')}</div>` + (src ? `<img src="${src}" alt="${nm} 配置圖" referrerpolicy="no-referrer">` : '<div class="w">官網沒有全室的配置圖，只有人數。</div>');
-      const im = el.querySelector('img'); if (im) im.onerror = () => { im.outerHTML = '<div class="w">官網配置圖現在讀不到，先看上面的人數。</div>'; };
-      el.style.display = 'block'; place(rect); }, 180); }
-  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const t = e.target.closest?.('[data-r]'); if (t && t.dataset.r && !t.classList.contains('sel')) show(t.dataset.r, t.dataset.tip || '', t.getBoundingClientRect()); else if (!e.target.closest?.('#d3box')) hide(); });
-  document.addEventListener('pointerdown', hide); document.addEventListener('dragstart', hide); addEventListener('scroll', hide, true); document.documentElement.addEventListener('pointerleave', hide);
-  return { show, hide };
+  const el = $('laypop'); let key = '', want = '', tm = 0, out = 0, lastK = 0, pinK = '';
+  const pinned = () => pinK && el.isConnected; // 點了會議室：視窗固定在 3D 圖左邊
+  const unpin = () => { if (!pinK) return; pinK = ''; el.classList.remove('dock'); document.body.append(el); hide(); };
+  const pin = (k, box) => { if (pinK === k && el.isConnected) return; hide(); pinK = key = want = k; el.classList.add('dock'); box.append(el); open(k, '', null); };
+  const hide = () => { clearTimeout(tm); clearTimeout(out); key = want = ''; el.style.display = 'none'; };
+  const leave = () => { if (pinned()) return; clearTimeout(tm); want = key; clearTimeout(out); out = setTimeout(hide, 320); }; // 留一點時間讓滑鼠移進視窗
+  const stay = () => { clearTimeout(out); clearTimeout(tm); want = key; };
+  const place = a => { const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight; const x = a.right+4+w <= W ? a.right+4 : a.left-4-w >= 0 ? a.left-4-w : W-w-8;
+    el.style.left = Math.max(8, x)+'px'; el.style.top = Math.max(8, Math.min(H-h-8, a.top-h/3))+'px'; };
+  function show(k, tip, rect){ if (pinned()) return; unpin(); clearTimeout(out); const id = k+'|'+tip; if (id === want) return; want = id; clearTimeout(tm); if (id === key) return; tm = setTimeout(() => { key = id; open(k, tip, rect); }, 220); }
+  async function open(k, tip, rect){
+    const src = layImg(k), id = key, nm = /[a-c]{2,}$/.test(k) ? k.slice(0,3) + (k.endsWith('abc') ? ' 全室' : k[3]+'+'+k[4]) : k, P = PLANS[k];
+    el.innerHTML = (pinK ? '<button id="lpx">✕ 關閉</button>' : '') + `<b class="h">${nm} 可以怎麼排</b><span class="t">${esc(tip)}</span>` + (P ? `<div id="lpbig"><div class="load">3D 圖載入中…</div><div class="cap"></div></div>` : '<div class="w" style="margin:6px 0">官網沒有全室的配置圖，只有人數。</div>') +
+      `<div id="lpth">${LAYN.map((n,i) => `<button data-k="${i}">${n}<b>${LAY[k][i]} 人</b></button>`).join('')}${P && src ? `<button data-k="5"><img src="${src}" alt="" referrerpolicy="no-referrer">官網<b>平面圖</b></button>` : ''}</div>` + (P ? '<div class="w" style="margin-top:6px">滑鼠移到（或點）下面哪一種，就直接排給你看；按住上面的圖左右拖可以轉。</div>' : '');
+    el.style.display = 'block'; if (pinK) $('lpx').onclick = () => D3.close(); else place(rect); if (!P) return; const big = $('lpbig'), cap = big.querySelector('.cap'); let cur = -1, ok3 = true;
+    const go = (i, pop) => { if (i === cur) return; cur = i; if (i < 5) { lastK = i; if (pinK) D3.setLay(i); } el.querySelectorAll('#lpth button').forEach(b => b.classList.toggle('on', +b.dataset.k === i)); big.querySelector('img')?.remove(); cap.innerHTML = i < 5 ? `${LAYN[i]}<b>${LAY[k][i]}</b>人` : '官網平面圖';
+      if (i === 5 || !ok3) { if (src) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = src; big.append(im); } } else Room3.show(k, i, big, pop); };
+    el.querySelector('#lpth').onpointerover = e => { const b = e.target.closest('button'); if (b && ready) go(+b.dataset.k, true); }; el.querySelector('#lpth').onclick = el.querySelector('#lpth').onpointerover;
+    let ready = false, x0 = null; big.onpointerdown = e => { x0 = e.clientX; big.setPointerCapture(e.pointerId); }; big.onpointermove = e => { if (x0 === null || cur > 4 || !ok3) return; Room3.turn(e.clientX-x0, big); x0 = e.clientX; }; big.onpointerup = big.onpointercancel = () => x0 = null;
+    try { await Room3.init(); if (key !== id) return; LAYN.forEach((_,i) => el.querySelector(`#lpth [data-k="${i}"]`).prepend(Room3.thumb(k, i))); big.prepend(Room3.el()); big.querySelector('.load').remove(); if (rect) place(rect); }
+    catch (e) { console.error(e); if (key !== id) return; ok3 = false; big.querySelector('.load').textContent = '這台裝置開不了 3D 圖'; }
+    ready = true; go(lastK, true);
+  }
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; if (e.target.closest?.('#laypop')) return stay(); const t = e.target.closest?.('[data-r]'); if (t && t.dataset.r && !t.classList.contains('sel')) show(t.dataset.r, t.dataset.tip || '', t.getBoundingClientRect()); else if (!e.target.closest?.('#d3box canvas')) leave(); });
+  const away = e => { if (!pinned() && !e.target.closest?.('#laypop')) hide(); }; document.addEventListener('pointerdown', away); document.addEventListener('dragstart', leave); addEventListener('scroll', e => { if (!pinned() && !el.contains(e.target)) hide(); }, true); document.documentElement.addEventListener('pointerleave', leave);
+  return { show, hide, leave, pin, unpin };
 })();
 
 /* ── 點擊與拖曳 ── */
