@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>會議室租借一覽表 V42</title>
+<title>會議室租借一覽表 V43</title>
 <style>
   :root{
     --paper:#f7f4ee; --line:#ddd5c5; --ink:#22303c; --navy:#1c2b3a; --navy2:#4a6078; --gold:#b98a2f;
@@ -182,6 +182,9 @@
   .topnav a, .topnav b{ font-size:14px; font-weight:700; padding:0 16px; line-height:40px; color:#c3ced9; text-decoration:none; white-space:nowrap; }
   .topnav a:hover{ color:#fff; background:rgba(255,255,255,.08); }
   .topnav b{ color:#fff; box-shadow:inset 0 -3px 0 #d8b25f; }
+  .topnav i{ display:inline-block; width:20px; height:20px; line-height:20px; margin-right:7px; border-radius:50%; background:rgba(255,255,255,.16); font-style:normal; font-size:12px; text-align:center; }
+  .topnav b i{ background:#d8b25f; color:#1c2b3a; }
+  .topnav .steps{ margin-left:14px; font-size:12.5px; color:#9fb0c0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .topnav .home{ padding-left:0; padding-right:18px; margin-right:8px; color:#d8b25f; border-right:1px solid rgba(255,255,255,.18); line-height:20px; }
   .topnav .home:hover{ background:none; }
   .topnav .sync{ margin-left:auto; color:#9fd8b4; }
@@ -191,13 +194,14 @@
 <body>
 <nav class="topnav">
   <a class="home" href="https://taitraaah09-sudo.github.io/stage/">← 工具首頁</a>
-  <b>會議室</b>
-  <a href="https://taitraaah09-sudo.github.io/search/schedule.html">活動一覽表</a>
-  <a href="https://taitraaah09-sudo.github.io/stage/stage.html">大會舞台</a>
+  <b><i>1</i>會議室</b>
+  <a href="https://taitraaah09-sudo.github.io/stage/stage.html"><i>2</i>大會舞台</a>
+  <a href="https://taitraaah09-sudo.github.io/search/schedule.html"><i>3</i>活動一覽表</a>
+  <span class="steps">照 1 → 2 → 3 打，第 3 張會自動帶入前兩張</span>
 </nav>
 <div class="wrap">
   <div class="top">
-    <h1>會議室租借一覽表</h1><span class="ver">V42</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
+    <h1>會議室租借一覽表</h1><span class="ver">V43</span><div class="seg hallseg" id="hallseg"><button data-h="1">南一館</button><button data-h="2">南二館</button></div>
     <span class="sync" id="sync">● 連線中…</span>
     <div class="right">
       <button class="btn" id="logout" style="display:none">登出</button>
@@ -434,7 +438,7 @@ function splitOneLine(t){
    分錯的時候，中間打「 / 」（前後空一格）就照那裡分 */
 function splitPart(t){
   const cjk = /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/, lat = /[A-Za-z]/;
-  const cut = t.match(/^([\s\S]*\S)(?:\s+\/\s+|\s*／\s*)([\s\S]+)$/);
+  const cut = [...t.matchAll(/\s+\/\s+|\s*／\s*/g)].map(m => [0, t.slice(0, m.index), t.slice(m.index + m[0].length)]).find(m => cjk.test(m[1]) && !cjk.test(m[2]) && lat.test(m[2]));
   if (cut && cjk.test(cut[1]) && !cjk.test(cut[2]) && lat.test(cut[2])) return { zh: cut[1].trim(), en: cut[2].trim() };
   let i = -1;
   for (let k = 0; k < t.length; k++) if (cjk.test(t[k])) i = k;
